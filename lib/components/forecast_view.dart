@@ -66,7 +66,8 @@ class _ForecastContent extends StatelessWidget {
     final Forecast forecast;
     final double width;
 
-    /// Room for the details column beside the main reading.
+    /// Room for two columns: the details cards, then the main reading with the
+    /// daily, hourly and chart views under it.
     static const wideWidth = 760.0;
 
     const _ForecastContent({ required this.place, required this.forecast, required this.width });
@@ -90,6 +91,104 @@ class _ForecastContent extends StatelessWidget {
         final muted = text.bodyMedium!.copyWith(color: colors.onSurfaceVariant);
         final today = forecast.today();
 
+        // Place, temperature and the headline numbers.
+        final reading = Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (place.isCurrentLocation)
+                        Padding(padding: const EdgeInsets.only(right: 6), child: Icon(Icons.near_me, size: 20, color: colors.primary, semanticLabel: l10n.yourLocation)),
+                    Flexible(child: Semantics(header: true, child: Text(place.city.name, textAlign: TextAlign.center, maxLines: 2, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w600)))),
+                ]),
+            ),
+            if (place.city.subtitle.isNotEmpty)
+                Padding(padding: const EdgeInsets.only(top: 2), child: Text(place.city.subtitle, textAlign: TextAlign.center, style: muted)),
+            const SizedBox(height: 6),
+            Text(
+                "${formatDate(localNow, locale)} · ${formatClock(localNow, locale)} (${formatUtcOffset(forecast.utcOffset)})",
+                textAlign: TextAlign.center,
+                style: muted,
+            ),
+            Semantics(
+                label: l10n.semanticsCurrent("${roundTemp(current.temperature.value)}", weatherCode.describe(l10n)),
+                excludeSemantics: true,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(
+                        child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                                "${roundTemp(current.temperature.value)}°",
+                                style: text.displayLarge?.copyWith(fontSize: compact ? 88 : 104, fontWeight: FontWeight.w200, height: 1.1, color: colors.onSurface),
+                            ),
+                        ),
+                    ),
+                    const SizedBox(width: 8),
+                    SvgPicture.asset(weatherCode.image, height: compact ? 128 : 150),
+                ]),
+            ),
+            Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(weatherCode.describe(l10n), textAlign: TextAlign.center, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+            ),
+            const SizedBox(height: 4),
+            Text(
+                [
+                    l10n.feelsLike("${roundTemp(current.apparentTemperature.value)}°"),
+                    if (today != null) l10n.widgetRange("${roundTemp(today.temperatureMax.value)}°", "${roundTemp(today.temperatureMin.value)}°"),
+                ].join("  ·  "),
+                textAlign: TextAlign.center,
+                style: muted.copyWith(fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 14),
+            Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+                if (place.comparison != null) _ComparisonChip(place: place, comparison: place.comparison!, unit: current.temperature.unit),
+                ActionChip(
+                    avatar: Icon(Icons.radar, size: 18, color: colors.primary),
+                    label: Text(l10n.radar),
+                    onPressed: () => Navigator.of(context).pushNamed(
+                        RadarScreen.routeName,
+                        arguments: RadarTarget(latitude: place.city.latitude, longitude: place.city.longitude, name: place.city.name),
+                    ),
+                ),
+            ]),
+            Padding(
+                padding: EdgeInsets.fromLTRB(compact ? 12 : 20, 20, compact ? 12 : 20, 20),
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: DecoratedBox(
+                        decoration: BoxDecoration(
+                            color: colors.surfaceContainerLow.withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                            child: IntrinsicHeight(
+                                child: Row(children: [
+                                    Expanded(child: _Stat(
+                                        icon: SvgPicture.asset("files/cloud-bolt-rain.svg", width: 22, colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn)),
+                                        value: currentHour == null ? "--" : "${currentHour.precipitationProbability.value}${currentHour.precipitationProbability.unit}",
+                                        label: l10n.rainChance,
+                                    )),
+                                    const _StatDivider(),
+                                    Expanded(child: _Stat(
+                                        icon: SvgPicture.asset("files/leaf.svg", width: 22, colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn)),
+                                        value: "${current.windSpeed.value.round()} ${current.windSpeed.unit}",
+                                        label: l10n.windWithDirection(compassPoint(l10n, current.windDirection.value)),
+                                    )),
+                                    const _StatDivider(),
+                                    Expanded(child: _Stat(
+                                        icon: Icon(Icons.water_drop_outlined, color: colors.primary, size: 22),
+                                        value: "${current.relativeHumidity.value}${current.relativeHumidity.unit}",
+                                        label: l10n.humidity,
+                                    )),
+                                ]),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ]);
+
         final content = LiquidPullRefresh(
             onRefresh: () => cubit.refreshPlace(place.key),
             showChildOpacityTransition: false,
@@ -104,129 +203,33 @@ class _ForecastContent extends StatelessWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: Column(children: [
                     _StatusStrip(place: place, showRefresh: !compact || _isDesktopPlatform),
-                    Padding(
-                        padding: const EdgeInsets.only(top: 20),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                        if (place.isCurrentLocation)
-                                            Padding(padding: const EdgeInsets.only(right: 6), child: Icon(Icons.near_me, size: 20, color: colors.primary, semanticLabel: l10n.yourLocation)),
-                                        Flexible(child: Semantics(header: true, child: Text(place.city.name, textAlign: TextAlign.center, maxLines: 2, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w600)))),
-                                    ]),
-                                ),
-                                if (place.city.subtitle.isNotEmpty)
-                                    Padding(padding: const EdgeInsets.only(top: 2), child: Text(place.city.subtitle, textAlign: TextAlign.center, style: muted)),
-                                const SizedBox(height: 6),
-                                Text(
-                                    "${formatDate(localNow, locale)} · ${formatClock(localNow, locale)} (${formatUtcOffset(forecast.utcOffset)})",
-                                    textAlign: TextAlign.center,
-                                    style: muted,
-                                ),
-                                Semantics(
-                                    label: l10n.semanticsCurrent("${roundTemp(current.temperature.value)}", weatherCode.describe(l10n)),
-                                    excludeSemantics: true,
-                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                        Flexible(
-                                            child: FittedBox(
-                                                fit: BoxFit.scaleDown,
-                                                child: Text(
-                                                    "${roundTemp(current.temperature.value)}°",
-                                                    style: text.displayLarge?.copyWith(fontSize: compact ? 88 : 104, fontWeight: FontWeight.w200, height: 1.1, color: colors.onSurface),
-                                                ),
-                                            ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        SvgPicture.asset(weatherCode.image, height: compact ? 128 : 150),
-                                    ]),
-                                ),
-                                Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                                    child: Text(weatherCode.describe(l10n), textAlign: TextAlign.center, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                    [
-                                        l10n.feelsLike("${roundTemp(current.apparentTemperature.value)}°"),
-                                        if (today != null) l10n.widgetRange("${roundTemp(today.temperatureMax.value)}°", "${roundTemp(today.temperatureMin.value)}°"),
-                                    ].join("  ·  "),
-                                    textAlign: TextAlign.center,
-                                    style: muted.copyWith(fontWeight: FontWeight.w500),
-                                ),
-                                const SizedBox(height: 14),
-                                Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
-                                    if (place.comparison != null) _ComparisonChip(place: place, comparison: place.comparison!, unit: current.temperature.unit),
-                                    ActionChip(
-                                        avatar: Icon(Icons.radar, size: 18, color: colors.primary),
-                                        label: Text(l10n.radar),
-                                        onPressed: () => Navigator.of(context).pushNamed(
-                                            RadarScreen.routeName,
-                                            arguments: RadarTarget(latitude: place.city.latitude, longitude: place.city.longitude, name: place.city.name),
-                                        ),
-                                    ),
-                                ]),
-                                Padding(
-                                    padding: EdgeInsets.fromLTRB(compact ? 12 : 20, 20, compact ? 12 : 20, 20),
-                                    child: ConstrainedBox(
-                                        constraints: const BoxConstraints(maxWidth: 520),
-                                        child: DecoratedBox(
-                                            decoration: BoxDecoration(
-                                                color: colors.surfaceContainerLow.withValues(alpha: 0.85),
-                                                borderRadius: BorderRadius.circular(20),
-                                            ),
-                                            child: Padding(
-                                                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-                                                child: IntrinsicHeight(
-                                                    child: Row(children: [
-                                                        Expanded(child: _Stat(
-                                                            icon: SvgPicture.asset("files/cloud-bolt-rain.svg", width: 22, colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn)),
-                                                            value: currentHour == null ? "--" : "${currentHour.precipitationProbability.value}${currentHour.precipitationProbability.unit}",
-                                                            label: l10n.rainChance,
-                                                        )),
-                                                        const _StatDivider(),
-                                                        Expanded(child: _Stat(
-                                                            icon: SvgPicture.asset("files/leaf.svg", width: 22, colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn)),
-                                                            value: "${current.windSpeed.value.round()} ${current.windSpeed.unit}",
-                                                            label: l10n.windWithDirection(compassPoint(l10n, current.windDirection.value)),
-                                                        )),
-                                                        const _StatDivider(),
-                                                        Expanded(child: _Stat(
-                                                            icon: Icon(Icons.water_drop_outlined, color: colors.primary, size: 22),
-                                                            value: "${current.relativeHumidity.value}${current.relativeHumidity.unit}",
-                                                            label: l10n.humidity,
-                                                        )),
-                                                    ]),
-                                                ),
-                                            ),
-                                        ),
-                                    ),
-                                ),
+                    const SizedBox(height: 20),
+                    if (wide)
+                        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const SizedBox(width: 12),
+                            SizedBox(width: width >= 1100 ? 400 : 340, child: Column(children: [
+                                if (forecast.minutely.isNotEmpty) ...[MinutelyRainCard(forecast: forecast), const SizedBox(height: 10)],
+                                DetailsSection(forecast: forecast),
+                                const SizedBox(height: 10),
+                                SunMoonCard(forecast: forecast, latitude: place.city.latitude),
+                                if (airQuality != null) ...[const SizedBox(height: 10), AirQualityCard(airQuality: airQuality)],
+                                const SizedBox(height: 10),
+                                TipsCard(forecast: forecast),
                             ])),
-                            if (wide)
-                                SizedBox(width: width >= 1100 ? 400 : 340, child: Column(children: [
-                                    if (forecast.minutely.isNotEmpty) ...[MinutelyRainCard(forecast: forecast), const SizedBox(height: 10)],
-                                    DetailsSection(forecast: forecast),
-                                    const SizedBox(height: 10),
-                                    SunMoonCard(forecast: forecast, latitude: place.city.latitude),
-                                    if (airQuality != null) ...[const SizedBox(height: 10), AirQualityCard(airQuality: airQuality)],
-                                    const SizedBox(height: 10),
-                                    TipsCard(forecast: forecast),
-                                ])),
-                        ]),
-                    ),
-                    if (!wide && forecast.minutely.isNotEmpty)
-                        Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 10), child: MinutelyRainCard(forecast: forecast)),
-                    SizedBox(height: compact ? 10 : 30),
-                    Others(forecast: forecast),
-                    if (!wide)
+                            Expanded(child: Column(children: [reading, const SizedBox(height: 10), Others(forecast: forecast)])),
+                        ])
+                    else ...[
+                        reading,
+                        if (forecast.minutely.isNotEmpty)
+                            Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 10), child: MinutelyRainCard(forecast: forecast)),
+                        SizedBox(height: compact ? 10 : 30),
+                        Others(forecast: forecast),
                         Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: DetailsSection(forecast: forecast)),
-                    if (!wide)
                         Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 0), child: SunMoonCard(forecast: forecast, latitude: place.city.latitude)),
-                    if (!wide)
                         Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 0), child: TipsCard(forecast: forecast)),
-                    if (!wide && airQuality != null)
-                        Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 0), child: AirQualityCard(airQuality: airQuality)),
+                        if (airQuality != null)
+                            Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 0), child: AirQualityCard(airQuality: airQuality)),
+                    ],
                     const SizedBox(height: 12),
                 ]),
             ),

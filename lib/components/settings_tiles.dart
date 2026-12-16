@@ -96,7 +96,7 @@ class SettingsTile extends StatelessWidget {
     @override
     Widget build(BuildContext context) {
         final theme = Theme.of(context);
-        return ListTile(
+        return LayoutBuilder(builder: (context, constraints) => ListTile(
             leading: SettingsIcon(icon, color),
             title: Text(title, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
             subtitle: subtitle == null ? null : Text(subtitle!),
@@ -106,13 +106,14 @@ class SettingsTile extends StatelessWidget {
                 : Row(mainAxisSize: MainAxisSize.min, children: [
                     if (value != null)
                         ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 160),
+                            // Leaves room for the title in narrow panels and on small phones.
+                            constraints: BoxConstraints(maxWidth: constraints.maxWidth < 360 ? 110 : 160),
                             child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                         ),
                     const SizedBox(width: 4),
                     Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
                 ])),
-        );
+        ));
     }
 }
 
@@ -156,21 +157,23 @@ class SettingsSegmentedTile<T> extends StatelessWidget {
     @override
     Widget build(BuildContext context) {
         final theme = Theme.of(context);
+        // Large system text needs the full row for the buttons.
+        final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+        // A long label ("Automatique") shrinks a little instead of breaking in two.
+        Widget label(String text) => largeText ? Text(text) : FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
         final control = SegmentedButton<T>(
             showSelectedIcon: false,
             segments: [
                 for (final option in options.entries)
-                    ButtonSegment<T>(value: option.key, label: Text(option.value.$1), tooltip: option.value.$2),
+                    ButtonSegment<T>(value: option.key, label: label(option.value.$1), tooltip: option.value.$2),
             ],
             selected: {value},
             onSelectionChanged: (selection) => onChanged(selection.first),
         );
 
         return LayoutBuilder(builder: (context, constraints) {
-            // Large system text needs the full row for the buttons.
-            final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
             final stacked = largeText || constraints.maxWidth < 120.0 + 72.0 * options.length + 120;
-            final label = Row(children: [
+            final heading = Row(children: [
                 SettingsIcon(icon, color),
                 const SizedBox(width: 16),
                 Expanded(child: Text(title, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500))),
@@ -179,11 +182,12 @@ class SettingsSegmentedTile<T> extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: stacked
                     ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        label,
+                        heading,
                         const SizedBox(height: 12),
-                        Padding(padding: const EdgeInsets.only(left: 50), child: control),
+                        // Lined up with the title, unless three or more choices need the width.
+                        Padding(padding: EdgeInsets.only(left: options.length > 2 && constraints.maxWidth < 360 ? 0 : 50), child: control),
                     ])
-                    : Row(children: [Expanded(child: label), control]),
+                    : Row(children: [Expanded(child: heading), control]),
             );
         });
     }

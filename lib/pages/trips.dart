@@ -2,6 +2,7 @@ import 'package:bweather/components/trip_card.dart';
 import 'package:bweather/l10n/l10n.dart';
 import 'package:bweather/screens/trips/trip_editor.dart';
 import 'package:bweather/states/trips/trips_cubit.dart';
+import 'package:bweather/utils/routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,7 +26,7 @@ class _TripsPageState extends State<TripsPage> {
     Widget build(BuildContext context) {
         final l10n = context.l10n;
         final theme = Theme.of(context);
-        void newTrip() => Navigator.of(context).pushNamed(TripEditorScreen.routeName);
+        void newTrip() => tabNavigator(context).pushNamed(TripEditorScreen.routeName);
 
         return BlocBuilder<TripsCubit, TripsState>(
             buildWhen: (previous, current) => previous.trips != current.trips,

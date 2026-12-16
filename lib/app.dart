@@ -2,18 +2,10 @@ import 'dart:async';
 
 import 'package:bweather/l10n/fallback_localizations.dart';
 import 'package:bweather/l10n/l10n.dart';
-import 'package:bweather/screens/cities.dart';
 import 'package:bweather/services/alert_scheduler.dart';
 import 'package:bweather/services/notification_service.dart';
-import 'package:bweather/screens/info.dart';
-import 'package:bweather/screens/legal.dart';
 import 'package:bweather/screens/main.dart';
-import 'package:bweather/screens/not_found.dart';
 import 'package:bweather/screens/onboarding.dart';
-import 'package:bweather/screens/radar.dart';
-import 'package:bweather/screens/city_picker.dart';
-import 'package:bweather/screens/trips/trip_detail.dart';
-import 'package:bweather/screens/trips/trip_editor.dart';
 import 'package:bweather/states/trips/trips_cubit.dart';
 import 'package:bweather/states/cities_cubit.dart';
 import 'package:bweather/states/forecast/weather_state.dart';
@@ -21,6 +13,7 @@ import 'package:bweather/states/main_cubit.dart';
 import 'package:bweather/states/settings_cubit.dart';
 import 'package:bweather/states/weather_cubit.dart';
 import 'package:bweather/utils/day_night.dart';
+import 'package:bweather/utils/routes.dart';
 import 'package:bweather/utils/theme.dart';
 import 'package:bweather/utils/utils.dart';
 import 'package:bweather_repository/bweather_repository.dart';
@@ -100,15 +93,7 @@ class BWeather extends StatelessWidget {
                         settings: settings,
                         builder: (context) => switch (settings.name) {
                             MainScreen.routeName => const _OnboardingGate(child: MainScreen()),
-                            CitiesScreen.routeName => const CitiesScreen(),
-                            Info.routeName => const Info(),
-                            LegalScreen.privacyRoute => const LegalScreen(document: LegalDocument.privacy),
-                            LegalScreen.termsRoute => const LegalScreen(document: LegalDocument.terms),
-                            RadarScreen.routeName when settings.arguments is RadarTarget => RadarScreen(target: settings.arguments! as RadarTarget),
-                            CityPickerScreen.routeName => const CityPickerScreen(),
-                            TripEditorScreen.routeName => TripEditorScreen(tripId: settings.arguments as String?),
-                            TripDetailScreen.routeName when settings.arguments is String => TripDetailScreen(tripId: settings.arguments! as String),
-                            _ => const NotFound(),
+                            _ => screenFor(settings),
                         },
                     ),
                 );
