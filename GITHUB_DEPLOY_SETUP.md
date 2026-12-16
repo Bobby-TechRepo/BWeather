@@ -55,9 +55,24 @@ The workflow builds Android, Windows, Linux, and Web in parallel. Once all build
 
 You can also create and push later tags such as `v1.0.1` or `v1.1.0`.
 
-## 4. Important desktop packaging note
+## 4. Desktop downloads
 
-`bweather.exe` and the Linux `bweather` file are the requested executable files, but neither is a complete portable desktop application by itself. Distribute `bweather-windows.zip` on Windows and `bweather-linux.tar.gz` on Linux so the Flutter runtime, assets, and bundled libraries are included.
+| File | For |
+|---|---|
+| `bweather-windows-setup.exe` | Windows installer, with a Start menu entry and an uninstaller. No administrator needed. |
+| `bweather-windows.zip` | Portable Windows version: unpack it and run `bweather.exe` |
+| `bweather-linux.tar.gz` | Linux |
+
+`bweather.exe` and the Linux `bweather` file don't work on their own. Share the files above, because they include the Flutter runtime, assets and libraries.
+
+The installer takes its version from `pubspec.yaml`, so raise `version:` there before you push a tag. It isn't code-signed, so Windows SmartScreen may warn about it.
+
+To make both Windows files on your own PC, install [Inno Setup 6](https://jrsoftware.org/isdl.php), then run:
+
+```powershell
+flutter build windows --release
+powershell -ExecutionPolicy Bypass -File windows\installer\package.ps1
+```
 
 The Web `bweather.zip` contains the contents of `build/web` at the ZIP root, ready to host as a static site.
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sun with a cloud cut out of it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M24,54a30,30 0 1,1 60,0a30,30 0 1,1 -60,0zM42.12,65.50A7.88,7.88 0 0,1 41.61,49.77A11.55,11.55 0 0,1 64.42,47.75A8.93,8.93 0 1,1 65.75,65.50z" />
+    <path
+        android:pathData="M62.38,30.98A24.5,24.5 0 0,1 77.02,45.62M45.62,77.02A24.5,24.5 0 0,1 30.98,62.38"
+        android:strokeWidth="1.6"
+        android:strokeAlpha="0.35"
+        android:strokeColor="#0A5C8F"
+        android:strokeLineCap="round" />
+</vector>
