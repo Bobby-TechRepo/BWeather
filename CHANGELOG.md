@@ -7,20 +7,22 @@
 ## Forecast always visible on wide windows (December 2026)
 
 ### Changed
-- **From 1024 px wide, the forecast always fills the right side.** Locations, Trips and Settings share the side panel on the left, so the Forecast tab is gone there.
-  - Screens opened from the panel (a trip, the trip editor, About, the privacy policy) open inside it. The rain radar still covers the whole window.
-  - Choosing the open tab again goes back to its first screen. The system back button closes a panel screen first.
-  - Resizing the window keeps the current place and any open panel screen, including a half-typed trip.
-  - The panel is now 340 to 420 px wide (it was 300 to 380), because it holds whole screens.
+- **From 1024 px wide, the app has a desktop layout.** Saved places are on the left and the forecast on the right, and one sky fills the whole window behind both. The side menu is gone there.
+  - Trips and Settings open in a floating panel on the right, from two buttons at the top right of the forecast. Close it with its close button, the same button again, Escape or the back button, or by choosing a place.
+  - Screens opened from the panel (a trip, the trip editor, About, the privacy policy) open inside it, and are still open after closing it. The rain radar still covers the whole window.
+  - The sky fades when you move to a place with different weather.
+  - Resizing the window keeps the current place and any open screen, including a half-typed trip.
+  - The places column is now 340 to 420 px wide (it was 300 to 380).
 - **Two-column forecasts are swapped.** The details cards are on the left; the main reading is on the right, with the daily, hourly and chart views directly under it.
 - Settings: controls with three or more choices use the full width on narrow screens, and long labels shrink a little, so "km/h" and "Automatique" no longer break in two.
 - New README with screenshots. The detailed notes moved to `docs/DEVELOPMENT.md`.
 
 ### Fixed
+- After reordering or removing places, the forecast stays on the place you were viewing.
 - The labels under the bottom navigation icons were nearly invisible in the dark theme.
 
 ### Tests
-- `test/layout_test.dart`: every tab beside the forecast at three window sizes, the column order, resizing, and phones.
+- `test/layout_test.dart`: the floating panel and shared sky at three window sizes, the ways to close the panel, the column order, resizing, and phones.
 
 ## Instant unit switching (November 2026)
 

@@ -1,12 +1,16 @@
 import 'package:bweather/l10n/l10n.dart';
 import 'package:bweather/components/cities_tab.dart';
+import 'package:bweather/components/floating_panel.dart';
+import 'package:bweather/components/weather_background.dart';
 import 'package:bweather/pages/forecast.dart';
 import 'package:bweather/pages/locations.dart';
 import 'package:bweather/pages/settings.dart';
 import 'package:bweather/pages/trips.dart';
 import 'package:bweather/states/main_cubit.dart';
+import 'package:bweather/states/settings_cubit.dart';
 import 'package:bweather/states/weather_cubit.dart';
 import 'package:bweather/utils/routes.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -76,14 +80,20 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-    /// Desktop only: whether the Locations panel shows the city search.
+    /// Desktop only: whether the Locations column shows the city search.
     bool _showSearch = false;
+
+    /// Desktop only: the tab in the floating panel. Kept while it's closed, so it
+    /// doesn't change during the closing animation.
+    AppTab _panelTab = AppTab.trips;
     late final AppLifecycleListener _lifecycle;
 
     // Keys keep these alive (current place, open screens) when resizing the
-    // window moves them between the side panel and the full page.
+    // window moves them between the floating panel and the full page.
     final _forecastKey = GlobalKey();
-    final _navigators = { for (final tab in const [AppTab.trips, AppTab.settings]) tab: GlobalKey<NavigatorState>() };
+    final _navigators = { for (final tab in _panelTabs) tab: GlobalKey<NavigatorState>() };
+
+    static const _panelTabs = [AppTab.trips, AppTab.settings];
 
     @override
     void initState() {
@@ -99,114 +109,230 @@ class _MainScreenState extends State<MainScreen> {
     }
 
     /// A tab with a navigator of its own, so on desktop the screens it opens
-    /// stay in the side panel. The system back gesture closes those first.
-    Widget _withNavigator(AppTab tab, Widget page, { required bool visible }) {
-        final key = _navigators[tab]!;
-        return NavigatorPopHandler(
-            enabled: visible,
-            onPopWithResult: (_) => key.currentState?.maybePop(),
-            child: Navigator(
-                key: key,
-                onGenerateRoute: (settings) => MaterialPageRoute(
-                    settings: settings,
-                    builder: (context) => settings.name == Navigator.defaultRouteName ? page : screenFor(settings),
-                ),
-            ),
-        );
+    /// stay in the floating panel.
+    Widget _withNavigator(AppTab tab) => Navigator(
+        key: _navigators[tab],
+        onGenerateRoute: (settings) => MaterialPageRoute(
+            settings: settings,
+            builder: (context) => settings.name == Navigator.defaultRouteName ? _PanelTab(tab: tab) : screenFor(settings),
+        ),
+    );
+
+    /// Escape and the system back button: first whatever is on top in [tab].
+    /// Returns false when there was nothing to close.
+    bool _closeTopOf(AppTab tab, { bool popupsOnly = false }) {
+        final navigator = _navigators[tab]?.currentState;
+        if (navigator == null || !navigator.canPop()) return false;
+        if (popupsOnly) {
+            Route<dynamic>? top;
+            navigator.popUntil((route) { top = route; return true; });
+            if (top is! PopupRoute) return false;
+        }
+        navigator.maybePop();
+        return true;
     }
 
     @override
     Widget build(BuildContext context) {
         final breakpoints = ResponsiveBreakpoints.of(context);
-        final isDesktop = breakpoints.isDesktop, isMobile = breakpoints.isMobile;
-        final width = MediaQuery.sizeOf(context).width;
-        // Labels beside rail icons only when there's room to spare.
-        final extendedRail = width >= 1440;
-        // The side panel grows with the window. It holds whole screens, so it
-        // never gets narrower than a small phone.
-        final panelWidth = (width * 0.3).clamp(340.0, 420.0).toDouble();
-        final colors = Theme.of(context).colorScheme;
+        return BlocBuilder<MainCubit, MainState>(
+            builder: (context, state) => breakpoints.isDesktop ? _desktop(context, state) : _tabs(context, state, isMobile: breakpoints.isMobile),
+        );
+    }
+
+    /// Phones and tablets: one tab at a time.
+    Widget _tabs(BuildContext context, MainState state, { required bool isMobile }) {
+        const destinations = [_forecast, _locations, _trips, _settings];
         final mainCubit = context.read<MainCubit>();
         final l10n = context.l10n;
+        final selected = destinations.indexWhere((destination) => destination.tab == state.tab);
 
-        // Desktop always shows the forecast, so it has no Forecast tab.
-        final destinations = isDesktop ? const [_locations, _trips, _settings] : const [_forecast, _locations, _trips, _settings];
+        void select(int index) {
+            final tab = destinations[index].tab;
+            // Choosing the open tab again goes back to its first screen.
+            if (index == selected) _navigators[tab]?.currentState?.popUntil((route) => route.isFirst);
+            mainCubit.tab = tab;
+        }
 
-        return BlocBuilder<MainCubit, MainState>(
-            builder: (context, state) {
-                var selected = destinations.indexWhere((destination) => destination.tab == state.tab);
-                if (selected == -1) selected = 0; // "Forecast" on desktop: the locations go beside it
+        return NavigatorPopHandler(
+            enabled: _panelTabs.contains(state.tab),
+            onPopWithResult: (_) => _closeTopOf(state.tab),
+            child: Scaffold(
+                body: SafeArea(
+                    child: Row(children: [
+                        if (!isMobile) ...[
+                            NavigationRail(
+                                selectedIndex: selected,
+                                onDestinationSelected: select,
+                                labelType: NavigationRailLabelType.all,
+                                destinations: [
+                                    for (final destination in destinations)
+                                        NavigationRailDestination(icon: destination.iconWidget(), selectedIcon: destination.iconWidget(selected: true), label: Text(destination.label(l10n))),
+                                ],
+                            ),
+                            const VerticalDivider(width: 1),
+                        ],
+                        Expanded(
+                            child: IndexedStack(index: selected, children: [
+                                ForecastPage(key: _forecastKey),
+                                const Locations(),
+                                for (final tab in _panelTabs) _withNavigator(tab),
+                            ]),
+                        ),
+                    ]),
+                ),
+                bottomNavigationBar: isMobile
+                    ? NavigationBar(
+                        selectedIndex: selected,
+                        onDestinationSelected: select,
+                        destinations: [
+                            for (final destination in destinations)
+                                NavigationDestination(icon: destination.iconWidget(), selectedIcon: destination.iconWidget(selected: true), label: destination.label(l10n)),
+                        ],
+                    )
+                    : null,
+            ),
+        );
+    }
 
-                final forecast = ForecastPage(
-                    key: _forecastKey,
-                    onAddCity: !isDesktop ? null : () {
-                        setState(() => _showSearch = true);
-                        mainCubit.tab = AppTab.locations;
+    /// Wide windows: the locations and the forecast on one sky, with trips and
+    /// settings in a panel that floats over the right side.
+    Widget _desktop(BuildContext context, MainState state) {
+        final mainCubit = context.read<MainCubit>();
+        final panelOpen = _panelTabs.contains(state.tab);
+        if (panelOpen) _panelTab = state.tab;
+        void closePanel() => mainCubit.tab = AppTab.forecast;
+
+        // Wide enough for the place cards, without crowding the forecast.
+        final locationsWidth = (MediaQuery.sizeOf(context).width * 0.3).clamp(340.0, 420.0).toDouble();
+
+        return PopScope(
+            canPop: !panelOpen,
+            onPopInvokedWithResult: (didPop, _) {
+                if (!didPop && !_closeTopOf(_panelTab)) closePanel();
+            },
+            child: CallbackShortcuts(
+                bindings: {
+                    // A pop-up in the panel (the language list) closes first. Screens stay
+                    // open in the hidden panel, so Escape never loses a half-filled form.
+                    if (panelOpen) const SingleActivator(LogicalKeyboardKey.escape): () {
+                        if (!_closeTopOf(_panelTab, popupsOnly: true)) closePanel();
                     },
-                );
-
-                Widget page(AppTab tab) => switch (tab) {
-                    AppTab.forecast => forecast,
-                    AppTab.locations when isDesktop => CitiesTab(
-                        showSearch: _showSearch,
-                        onOpenSearch: () => setState(() => _showSearch = true),
-                        onClose: () => setState(() => _showSearch = false),
-                    ),
-                    AppTab.locations => const Locations(),
-                    AppTab.trips => _withNavigator(tab, const TripsPage(), visible: destinations[selected].tab == tab),
-                    AppTab.settings => _withNavigator(tab, const Settings(), visible: destinations[selected].tab == tab),
-                };
-
-                final pages = IndexedStack(
-                    index: selected,
-                    children: [for (final destination in destinations) page(destination.tab)],
-                );
-
-                void select(int index) {
-                    final tab = destinations[index].tab;
-                    // Choosing the open tab again goes back to its first screen.
-                    if (index == selected) _navigators[tab]?.currentState?.popUntil((route) => route.isFirst);
-                    mainCubit.tab = tab;
-                }
-
-                return Scaffold(
-                    body: SafeArea(
-                        child: Row(children: [
-                            if (!isMobile) ...[
-                                NavigationRail(
-                                    extended: extendedRail,
-                                    selectedIndex: selected,
-                                    onDestinationSelected: select,
-                                    labelType: extendedRail ? NavigationRailLabelType.none : NavigationRailLabelType.all,
-                                    destinations: [
-                                        for (final destination in destinations)
-                                            NavigationRailDestination(icon: destination.iconWidget(), selectedIcon: destination.iconWidget(selected: true), label: Text(destination.label(l10n))),
-                                    ],
-                                ),
-                                const VerticalDivider(width: 1),
-                            ],
-                            if (isDesktop) ...[
-                                SizedBox(
-                                    width: panelWidth,
-                                    child: Material(color: colors.surfaceContainerLowest, child: pages),
-                                ),
-                                const VerticalDivider(width: 1),
-                            ],
-                            Expanded(child: isDesktop ? forecast : pages),
+                },
+                child: Focus(
+                    autofocus: true,
+                    child: Scaffold(
+                        body: Stack(fit: StackFit.expand, children: [
+                            _PlaceSky(placeKey: state.selectedPlace),
+                            SafeArea(
+                                child: Row(children: [
+                                    SizedBox(
+                                        width: locationsWidth,
+                                        child: CitiesTab(
+                                            showSearch: _showSearch,
+                                            onOpenSearch: () => setState(() => _showSearch = true),
+                                            onClose: () => setState(() => _showSearch = false),
+                                        ),
+                                    ),
+                                    Expanded(
+                                        child: ForecastPage(
+                                            key: _forecastKey,
+                                            showSky: false,
+                                            onAddCity: () => setState(() => _showSearch = true),
+                                            overlay: Stack(fit: StackFit.expand, children: [
+                                                Positioned(
+                                                    top: 10,
+                                                    right: 16,
+                                                    child: _PanelButtons(
+                                                        open: panelOpen ? state.tab : null,
+                                                        onPressed: (tab) => tab == state.tab ? closePanel() : mainCubit.tab = tab,
+                                                    ),
+                                                ),
+                                                FloatingPanel(
+                                                    open: panelOpen,
+                                                    child: IndexedStack(index: _panelTabs.indexOf(_panelTab), children: [for (final tab in _panelTabs) _withNavigator(tab)]),
+                                                ),
+                                            ]),
+                                        ),
+                                    ),
+                                ]),
+                            ),
                         ]),
                     ),
-                    bottomNavigationBar: isMobile
-                        ? NavigationBar(
-                            selectedIndex: selected,
-                            onDestinationSelected: select,
-                            destinations: [
-                                for (final destination in destinations)
-                                    NavigationDestination(icon: destination.iconWidget(), selectedIcon: destination.iconWidget(selected: true), label: destination.label(l10n)),
-                            ],
-                        )
-                        : null,
-                );
-            },
+                ),
+            ),
+        );
+    }
+}
+
+/// The first screen of a tab that has its own navigator. Looks up the layout
+/// itself, because its route isn't rebuilt when the window is resized.
+class _PanelTab extends StatelessWidget {
+    final AppTab tab;
+
+    const _PanelTab({ required this.tab });
+
+    @override
+    Widget build(BuildContext context) {
+        final onClose = ResponsiveBreakpoints.of(context).isDesktop ? () => context.read<MainCubit>().tab = AppTab.forecast : null;
+        return tab == AppTab.trips ? TripsPage(onClose: onClose) : Settings(onClose: onClose);
+    }
+}
+
+/// Buttons on the forecast that open and close the floating panel.
+class _PanelButtons extends StatelessWidget {
+    final AppTab? open;
+    final ValueChanged<AppTab> onPressed;
+
+    const _PanelButtons({ required this.open, required this.onPressed });
+
+    @override
+    Widget build(BuildContext context) {
+        final colors = Theme.of(context).colorScheme;
+        return Row(mainAxisSize: MainAxisSize.min, children: [
+            for (final destination in const [_trips, _settings])
+                Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: IconButton(
+                        tooltip: destination.label(context.l10n),
+                        isSelected: open == destination.tab,
+                        onPressed: () => onPressed(destination.tab),
+                        icon: destination.iconWidget(),
+                        selectedIcon: destination.iconWidget(selected: true),
+                        style: IconButton.styleFrom(
+                            fixedSize: const Size.square(44),
+                            padding: EdgeInsets.zero,
+                            foregroundColor: open == destination.tab ? colors.onPrimary : colors.onSurface,
+                            backgroundColor: open == destination.tab ? colors.primary : colors.surfaceContainerLow.withValues(alpha: 0.85),
+                        ),
+                    ),
+                ),
+        ]);
+    }
+}
+
+/// The sky of the place on screen, behind the whole window. Fades when the
+/// weather differs between places.
+class _PlaceSky extends StatelessWidget {
+    final String? placeKey;
+
+    const _PlaceSky({ required this.placeKey });
+
+    @override
+    Widget build(BuildContext context) {
+        final scene = context.select<WeatherCubit, SkyScene?>((cubit) {
+            final places = cubit.state.places;
+            final place = (placeKey == null ? null : cubit.state.place(placeKey!)) ?? places.firstOrNull;
+            final current = place?.city.forecast?.current;
+            return current == null ? null : SkyScene.from(weatherCode: current.weatherCode, isDay: current.isDay);
+        });
+        final animate = context.select<SettingsCubit, bool>((settings) => settings.state.animatedBackground);
+
+        return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 500),
+            child: scene == null
+                ? const SizedBox.expand()
+                : WeatherBackground(key: ValueKey(scene), scene: scene, animate: animate),
         );
     }
 }

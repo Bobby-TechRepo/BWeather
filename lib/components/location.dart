@@ -18,7 +18,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 class LocationItem extends StatelessWidget {
     final String placeKey;
 
-    /// Narrow layout for the desktop side panel (fewer hours, smaller type).
+    /// Narrow layout for the desktop column (fewer hours, smaller type).
     final bool compact;
 
     /// Shown for saved cities: opens a menu with "Remove".

@@ -2,14 +2,17 @@ import 'dart:io';
 
 import 'package:bweather/components/cities_tab.dart';
 import 'package:bweather/components/details_section.dart';
+import 'package:bweather/components/floating_panel.dart';
+import 'package:bweather/components/forecast_view.dart';
 import 'package:bweather/components/location.dart';
+import 'package:bweather/components/location_banner.dart';
 import 'package:bweather/components/others.dart';
+import 'package:bweather/components/weather_background.dart';
 import 'package:bweather/l10n/fallback_localizations.dart';
 import 'package:bweather/l10n/l10n.dart';
 import 'package:bweather/pages/forecast.dart';
 import 'package:bweather/pages/settings.dart';
 import 'package:bweather/pages/trips.dart';
-import 'package:bweather/screens/info.dart';
 import 'package:bweather/screens/main.dart';
 import 'package:bweather/screens/trips/trip_detail.dart';
 import 'package:bweather/screens/trips/trip_editor.dart';
@@ -40,14 +43,14 @@ class MockForecastRepository extends Mock implements ForecastRepository {}
 Value<double> _c(double value) => Value(value: value, unit: "°C");
 Value<int> _percent(int value) => Value(value: value, unit: "%");
 
-Forecast _forecast(double temperature) {
+Forecast _forecast(double temperature, { int weatherCode = 2 }) {
     final now = DateTime.now().toUtc();
     final hour = DateTime(now.year, now.month, now.day, now.hour);
     final today = DateTime(now.year, now.month, now.day);
     return Forecast(
         utcOffsetSeconds: 0,
         current: Current(
-            time: hour, weatherCode: 2, isDay: true, temperature: _c(temperature), apparentTemperature: _c(temperature + 3),
+            time: hour, weatherCode: weatherCode, isDay: true, temperature: _c(temperature), apparentTemperature: _c(temperature + 3),
             windSpeed: const Value(value: 11, unit: "km/h"), windGusts: const Value(value: 31, unit: "km/h"),
             windDirection: const Value(value: 187, unit: "°"), relativeHumidity: _percent(51),
             surfacePressure: const Value(value: 1005, unit: "hPa"), rain: const Value(value: 0, unit: "mm"),
@@ -90,7 +93,7 @@ void main() {
         repository = MockForecastRepository();
         PackageInfo.setMockInitialValues(appName: "BWeather", packageName: "b", version: "1.0.0", buildNumber: "1", buildSignature: "");
         final now = DateTime.now();
-        CityState place(City city, double temperature) => CityState.saved(City(name: city.name, country: city.country, latitude: city.latitude, longitude: city.longitude, forecast: _forecast(temperature))).copy(updatedAt: now);
+        CityState place(City city, double temperature) => CityState.saved(City(name: city.name, country: city.country, latitude: city.latitude, longitude: city.longitude, forecast: _forecast(temperature, weatherCode: city == _accra ? 61 : 2))).copy(updatedAt: now);
         when(() => hydratedStorage.read("WeatherCubit")).thenReturn(
             WeatherState(cities: [place(_ikorodu, 34), place(_accra, 33)], onboarded: true).toJson(),
         );
@@ -146,60 +149,121 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
     }
 
+    /// Lets page changes and animations finish (the sky itself never stops).
+    Future<void> settle(WidgetTester tester) async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump(const Duration(milliseconds: 600));
+    }
+
     Future<void> tap(WidgetTester tester, Finder finder) async {
         await tester.ensureVisible(finder);
         await tester.pump();
         await tester.tap(finder);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 16));
-        await tester.pump(const Duration(milliseconds: 600));
+        await settle(tester);
     }
 
-    Finder rail(String label) => find.descendant(of: find.byType(NavigationRail), matching: find.text(label));
+    /// Opens or closes the floating panel (wide windows).
+    Finder button(String label) => find.descendant(of: find.byType(ForecastPage), matching: find.byTooltip(label));
+    Finder onForecast(String text) => find.descendant(of: find.byType(ForecastView), matching: find.text(text));
+    bool panelOpen(WidgetTester tester) => tester.widget<FloatingPanel>(find.byType(FloatingPanel)).open;
 
-    /// The forecast fills the window to the right of [left].
-    void expectBesideForecast(WidgetTester tester, Finder left) {
-        final panel = tester.getRect(left), forecast = tester.getRect(find.byType(ForecastPage));
-        expect(panel.right, lessThanOrEqualTo(forecast.left));
-        expect(panel.width, greaterThanOrEqualTo(340));
-        expect(forecast.right, tester.view.physicalSize.width);
-        expect(forecast.width, greaterThan(panel.width));
+    /// [screen] fills the floating panel: on the right, with space around it.
+    void expectFloating(WidgetTester tester, Finder screen) {
+        final panel = tester.getRect(screen), forecast = tester.getRect(find.byType(ForecastPage));
+        expect(panelOpen(tester), isTrue);
+        expect(forecast.right - panel.right, inInclusiveRange(16, 18));
+        expect(forecast.bottom - panel.bottom, inInclusiveRange(16, 18));
+        expect(panel.top, greaterThan(tester.getRect(button("Trips")).bottom));
+        expect(panel.left, greaterThan(forecast.left));
     }
 
-    for (final size in const [Size(1024, 768), Size(1280, 800), Size(1920, 1000)]) {
-        testWidgets('wide window ${size.width.round()}: the forecast stays beside every tab', (tester) async {
+    for (final size in const [Size(1024, 768), Size(1440, 900), Size(1920, 1000)]) {
+        testWidgets('wide window ${size.width.round()}: places and forecast share a sky, trips and settings float', (tester) async {
             await open(tester, size);
-            expect(rail("Forecast"), findsNothing);
-            expectBesideForecast(tester, find.byType(CitiesTab));
+            expect(find.byType(NavigationRail), findsNothing);
+            expect(panelOpen(tester), isFalse);
+            expect(tester.getSize(find.byType(WeatherBackground)), size); // One sky, behind everything.
+            expect(tester.getRect(find.byType(CitiesTab)).right, tester.getRect(find.byType(ForecastPage)).left);
+            expect(tester.getRect(find.byType(ForecastPage)).right, size.width);
 
-            await tap(tester, rail("Trips"));
-            expectBesideForecast(tester, find.byType(TripsPage));
+            await tap(tester, button("Trips"));
+            expectFloating(tester, find.byType(TripsPage));
             await tap(tester, find.text("Coast"));
-            expectBesideForecast(tester, find.byType(TripDetailScreen));
+            expectFloating(tester, find.byType(TripDetailScreen));
 
-            await tap(tester, rail("Settings"));
-            expectBesideForecast(tester, find.byType(Settings));
-            await tap(tester, find.text("About BWeather"));
-            expectBesideForecast(tester, find.byType(Info));
-            // The open tab again: back to its first screen.
-            await tap(tester, rail("Settings"));
-            expect(find.byType(Info), findsNothing);
+            await tap(tester, button("Settings"));
+            expectFloating(tester, find.byType(Settings));
+            await tap(tester, find.text("Language"));
+            expect(find.text("Français"), findsOneWidget);
+            // Escape closes the list first, then the panel.
+            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+            await settle(tester);
+            expect(find.text("Français"), findsNothing);
+            expect(panelOpen(tester), isTrue);
+            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+            await settle(tester);
+            expect(panelOpen(tester), isFalse);
 
-            // Trips kept its place; the system back button closes the trip, not the app.
-            await tap(tester, rail("Trips"));
+            // Trips kept its place. The system back button closes the trip, then the panel.
+            await tap(tester, button("Trips"));
             expect(find.byType(TripDetailScreen), findsOneWidget);
             await tester.binding.handlePopRoute();
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 600));
+            await settle(tester);
             expect(find.byType(TripDetailScreen), findsNothing);
-            expect(find.byType(TripsPage), findsOneWidget);
+            expect(panelOpen(tester), isTrue);
+            await tester.binding.handlePopRoute();
+            await settle(tester);
+            expect(panelOpen(tester), isFalse);
 
-            await tap(tester, rail("Locations"));
+            // The close button, and the same icon button again.
+            await tap(tester, button("Settings"));
+            await tap(tester, find.descendant(of: find.byType(Settings), matching: find.byTooltip("Close")));
+            expect(panelOpen(tester), isFalse);
+            await tap(tester, button("Settings"));
+            await tap(tester, button("Settings"));
+            expect(panelOpen(tester), isFalse);
+
+            // Choosing a place closes the panel and shows its forecast.
+            await tap(tester, button("Settings"));
             await tap(tester, find.descendant(of: find.byType(LocationItem), matching: find.text("Accra")));
-            expect(find.descendant(of: find.byType(ForecastPage), matching: find.text("Accra")), findsOneWidget);
+            expect(panelOpen(tester), isFalse);
+            expect(onForecast("Accra"), findsOneWidget);
             expect(tester.takeException(), isNull);
         });
     }
+
+    testWidgets('the sky and the pager follow the place when the list changes', (tester) async {
+        await open(tester, const Size(1440, 900));
+        SkyScene sky() => tester.widgetList<WeatherBackground>(find.byType(WeatherBackground)).last.scene;
+        final weather = tester.element(find.byType(MainScreen)).read<WeatherCubit>();
+        expect(sky().kind, SkyKind.partlyCloudy);
+        await tap(tester, find.descendant(of: find.byType(LocationItem), matching: find.text("Accra")));
+        expect(sky().kind, SkyKind.rain);
+
+        weather.reorderCity(1, 0);
+        await settle(tester);
+        expect(onForecast("Accra"), findsOneWidget);
+        expect(sky().kind, SkyKind.rain);
+
+        weather.removeCity(weather.state.cities.first.key);
+        await settle(tester);
+        expect(onForecast("Ikorodu"), findsOneWidget);
+        expect(sky().kind, SkyKind.partlyCloudy);
+    });
+
+    testWidgets('the location banner moves the buttons and the floating panel down together', (tester) async {
+        await open(tester, const Size(1280, 800));
+        final weather = tester.element(find.byType(MainScreen)).read<WeatherCubit>();
+        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+        weather.emit(weather.state.copy(locationIssue: LocationIssue.permissionDenied));
+        await settle(tester);
+        expect(tester.getSize(find.byType(LocationBanner)).height, greaterThan(0));
+        await tap(tester, button("Trips"));
+        expectFloating(tester, find.byType(TripsPage));
+        expect(tester.getRect(button("Trips")).top, greaterThan(tester.getRect(find.byType(LocationBanner)).bottom));
+    });
 
     testWidgets('two forecast columns: details first, then the reading with the charts under it', (tester) async {
         await open(tester, const Size(1440, 900));
@@ -215,7 +279,7 @@ void main() {
     testWidgets('resizing keeps the place and an open screen', (tester) async {
         await open(tester, const Size(1280, 800));
         await tap(tester, find.descendant(of: find.byType(LocationItem), matching: find.text("Accra")));
-        await tap(tester, rail("Trips"));
+        await tap(tester, button("Trips"));
         await tap(tester, find.byTooltip("New trip"));
         await tester.enterText(find.byType(TextField).first, "Half typed");
 

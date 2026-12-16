@@ -1,4 +1,5 @@
 import 'package:bweather/components/settings_tiles.dart';
+import 'package:bweather/components/tab_app_bar.dart';
 import 'package:bweather/l10n/l10n.dart';
 import 'package:bweather/screens/info.dart';
 import 'package:bweather/screens/legal.dart';
@@ -24,7 +25,10 @@ const _languageNames = {
 };
 
 class Settings extends StatelessWidget {
-    const Settings({ super.key });
+    /// Set in a floating panel, which gets a compact title and a close button.
+    final VoidCallback? onClose;
+
+    const Settings({ super.key, this.onClose });
 
     /// Keeps lines readable on tablets and desktop windows.
     static const maxContentWidth = 720.0;
@@ -36,10 +40,7 @@ class Settings extends StatelessWidget {
 
         return CustomScrollView(
             slivers: [
-                SliverAppBar.large(
-                    automaticallyImplyLeading: false,
-                    title: Text(l10n.navSettings),
-                ),
+                TabAppBar(title: l10n.navSettings, onClose: onClose),
                 SliverToBoxAdapter(
                     child: Center(
                         child: ConstrainedBox(

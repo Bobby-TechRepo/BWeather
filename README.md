@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop.png" alt="Wide window: saved places on the left, the forecast on the right" />
+  <img src="docs/screenshots/desktop.png" alt="Wide window: saved places and the forecast side by side over one sky" />
 </p>
 
 ## Contents
@@ -73,7 +73,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop_trip.png" alt="Wide window: a trip and its packing list beside the forecast chart" />
+  <img src="docs/screenshots/desktop_trip.png" alt="Wide window: a trip and its packing list in a floating panel over the forecast" />
+  <br /><br />
+  <img src="docs/screenshots/desktop_settings.png" alt="Wide window, dark theme: settings in a floating panel over the forecast" />
 </p>
 
 <p align="center"><sub>The weather in these pictures is sample data.</sub></p>
@@ -160,8 +162,8 @@ flowchart TD
 - **Saved first, then fresh.** The last forecasts are shown at once. Anything older than 15 minutes is
   refreshed at launch, when the app comes back, and when the connection returns.
 - **Forecasts are stored once, in metric** units, and converted on the device.
-- **Wide windows keep the forecast in view.** From 1024 px, the other tabs share a side panel, and
-  Trips and Settings each have their own navigator there.
+- **Wide windows keep the forecast in view.** From 1024 px, saved places and the forecast share one
+  sky, and Trips and Settings float over the right side, each with its own navigator.
 
 [Development notes](docs/DEVELOPMENT.md) has the details: translations, units, alerts, the widget,
 screen sizes, fonts and crash reports.
