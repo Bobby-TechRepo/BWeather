@@ -104,23 +104,16 @@ jobs:
       - name: Build Windows release
         run: flutter build windows --release
 
-      - name: Prepare release assets
+      - name: Prepare release assets (installer and portable ZIP)
         shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $bundle = "build/windows/x64/runner/Release"
-
-          if (!(Test-Path "$bundle/bweather.exe")) {
-            throw "Expected executable was not produced: $bundle/bweather.exe"
-          }
-          
-          Compress-Archive -Path "$bundle/*" -DestinationPath "dist/bweather-windows.zip" -Force
+        run: ./windows/installer/package.ps1
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
           name: windows-release
           path: |
+            dist/bweather-windows-setup.exe
             dist/bweather-windows.zip
           if-no-files-found: error
           retention-days: 7
@@ -271,6 +264,7 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/bweather.apk
+            dist/bweather-windows-setup.exe
             dist/bweather-windows.zip
             dist/bweather-web.zip
             dist/bweather-linux.tar.gz
