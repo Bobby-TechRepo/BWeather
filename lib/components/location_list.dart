@@ -15,7 +15,7 @@ class LocationList extends StatelessWidget {
     final List<Widget> headerSlivers;
     final ScrollController? scrollController;
 
-    /// Narrow cards for the desktop side panel.
+    /// Narrow cards for the desktop column.
     final bool compact;
 
     /// Cards never get wider than this; extra room becomes side margins.

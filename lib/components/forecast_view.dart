@@ -28,7 +28,10 @@ import 'package:liquid_pull_refresh/liquid_pull_refresh.dart';
 class ForecastView extends StatelessWidget {
     final String placeKey;
 
-    const ForecastView({ super.key, required this.placeKey });
+    /// False when the page already sits on this place's sky (wide windows).
+    final bool showSky;
+
+    const ForecastView({ super.key, required this.placeKey, this.showSky = true });
 
     @override
     Widget build(BuildContext context) {
@@ -53,8 +56,8 @@ class ForecastView extends StatelessWidget {
 
                 return LayoutBuilder(
                     // Layout follows the space this page actually gets (the window
-                    // minus the rail and places panel), not the whole screen.
-                    builder: (context, constraints) => _ForecastContent(place: place, forecast: forecast, width: constraints.maxWidth),
+                    // minus the rail or the places column), not the whole screen.
+                    builder: (context, constraints) => _ForecastContent(place: place, forecast: forecast, width: constraints.maxWidth, showSky: showSky),
                 );
             },
         );
@@ -65,12 +68,13 @@ class _ForecastContent extends StatelessWidget {
     final CityState place;
     final Forecast forecast;
     final double width;
+    final bool showSky;
 
     /// Room for two columns: the details cards, then the main reading with the
     /// daily, hourly and chart views under it.
     static const wideWidth = 760.0;
 
-    const _ForecastContent({ required this.place, required this.forecast, required this.width });
+    const _ForecastContent({ required this.place, required this.forecast, required this.width, required this.showSky });
 
     @override
     Widget build(BuildContext context) {
@@ -235,6 +239,7 @@ class _ForecastContent extends StatelessWidget {
             ),
         );
 
+        if (!showSky) return content;
         return Stack(children: [
             Positioned.fill(
                 child: WeatherBackground(

@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:responsive_framework/responsive_framework.dart';
 
 /// Every screen that opens from another one. Used by the app's navigator and by
-/// the ones in the desktop side panel (see MainScreen).
+/// the ones in the floating panel on desktop (see MainScreen).
 Widget screenFor(RouteSettings settings) => switch (settings.name) {
     CitiesScreen.routeName => const CitiesScreen(),
     Info.routeName => const Info(),
@@ -23,7 +23,8 @@ Widget screenFor(RouteSettings settings) => switch (settings.name) {
     _ => const NotFound(),
 };
 
-/// The navigator a tab (Trips, Settings) opens its screens in: the side panel's
-/// own on desktop, so the forecast stays visible, and the whole window elsewhere.
+/// The navigator a tab (Trips, Settings) opens its screens in: the floating
+/// panel's own on desktop, so the forecast stays visible, and the whole window
+/// elsewhere.
 NavigatorState tabNavigator(BuildContext context) =>
     Navigator.of(context, rootNavigator: !ResponsiveBreakpoints.of(context).isDesktop);

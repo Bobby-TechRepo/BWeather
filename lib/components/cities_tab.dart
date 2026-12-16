@@ -9,7 +9,7 @@ import 'package:bweather_repository/bweather_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Desktop side panel: saved places, or the city search when [showSearch] is on.
+/// Left column on desktop: saved places, or the city search when [showSearch] is on.
 /// It lives inside the main screen (it is not a route), so it opens and closes
 /// the search through [onOpenSearch] and [onClose] instead of the navigator.
 class CitiesTab extends StatelessWidget {

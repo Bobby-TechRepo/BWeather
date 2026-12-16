@@ -58,12 +58,18 @@ The layout follows Material window classes:
 | --- | --- |
 | under 600 px (phones, narrow windows) | bottom navigation bar |
 | 600 to 1023 px (tablets, half-screen windows) | navigation rail |
-| 1024 px and up (large tablets in landscape, desktop) | rail, a side panel (Locations, Trips or Settings), and the forecast always on the right |
+| 1024 px and up (large tablets in landscape, desktop) | Locations on the left and the forecast on the right, over one sky; Trips and Settings float over the right side |
 
-On the widest layout, screens opened from the side panel (a trip, About, ...)
-stay inside it: Trips and Settings each have their own navigator
-(`lib/screens/main.dart`, `lib/utils/routes.dart`). Only the rain radar covers
-the whole window.
+On the widest layout there is no navigation bar or rail. Two buttons at the top
+right of the forecast open Trips and Settings in a floating panel
+(`lib/components/floating_panel.dart`). The same button, the panel's close
+button, Escape, or choosing a place closes it. Screens opened from the panel (a
+trip, About, ...) stay inside it, and are still open next time, because Trips and
+Settings each have their own navigator (`lib/screens/main.dart`,
+`lib/utils/routes.dart`). Only the rain radar covers the whole window.
+
+The sky belongs to the window there, not to each forecast page, so it also
+shows behind Locations. It follows the selected place.
 
 Once a forecast page itself is at least 760 px wide, it splits in two columns:
 the details cards on the left, and the main reading with the daily, hourly and
