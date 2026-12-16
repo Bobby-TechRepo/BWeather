@@ -4,6 +4,24 @@
 > remain for development) and free, with no paywall or payments. iOS-specific
 > code and setup steps have been removed from the code and this changelog.
 
+## Forecast always visible on wide windows (December 2026)
+
+### Changed
+- **From 1024 px wide, the forecast always fills the right side.** Locations, Trips and Settings share the side panel on the left, so the Forecast tab is gone there.
+  - Screens opened from the panel (a trip, the trip editor, About, the privacy policy) open inside it. The rain radar still covers the whole window.
+  - Choosing the open tab again goes back to its first screen. The system back button closes a panel screen first.
+  - Resizing the window keeps the current place and any open panel screen, including a half-typed trip.
+  - The panel is now 340 to 420 px wide (it was 300 to 380), because it holds whole screens.
+- **Two-column forecasts are swapped.** The details cards are on the left; the main reading is on the right, with the daily, hourly and chart views directly under it.
+- Settings: controls with three or more choices use the full width on narrow screens, and long labels shrink a little, so "km/h" and "Automatique" no longer break in two.
+- New README with screenshots. The detailed notes moved to `docs/DEVELOPMENT.md`.
+
+### Fixed
+- The labels under the bottom navigation icons were nearly invisible in the dark theme.
+
+### Tests
+- `test/layout_test.dart`: every tab beside the forecast at three window sizes, the column order, resizing, and phones.
+
 ## Instant unit switching (November 2026)
 
 ### Changed

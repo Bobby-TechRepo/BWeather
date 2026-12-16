@@ -6,6 +6,7 @@ import 'package:bweather/pages/settings.dart';
 import 'package:bweather/pages/trips.dart';
 import 'package:bweather/states/main_cubit.dart';
 import 'package:bweather/states/weather_cubit.dart';
+import 'package:bweather/utils/routes.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -75,9 +76,14 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-    /// Desktop only: whether the side panel shows the city search.
+    /// Desktop only: whether the Locations panel shows the city search.
     bool _showSearch = false;
     late final AppLifecycleListener _lifecycle;
+
+    // Keys keep these alive (current place, open screens) when resizing the
+    // window moves them between the side panel and the full page.
+    final _forecastKey = GlobalKey();
+    final _navigators = { for (final tab in const [AppTab.trips, AppTab.settings]) tab: GlobalKey<NavigatorState>() };
 
     @override
     void initState() {
@@ -92,12 +98,22 @@ class _MainScreenState extends State<MainScreen> {
         super.dispose();
     }
 
-    Widget _page(AppTab tab) => switch (tab) {
-        AppTab.forecast => const ForecastPage(),
-        AppTab.locations => const Locations(),
-        AppTab.trips => const TripsPage(),
-        AppTab.settings => const Settings(),
-    };
+    /// A tab with a navigator of its own, so on desktop the screens it opens
+    /// stay in the side panel. The system back gesture closes those first.
+    Widget _withNavigator(AppTab tab, Widget page, { required bool visible }) {
+        final key = _navigators[tab]!;
+        return NavigatorPopHandler(
+            enabled: visible,
+            onPopWithResult: (_) => key.currentState?.maybePop(),
+            child: Navigator(
+                key: key,
+                onGenerateRoute: (settings) => MaterialPageRoute(
+                    settings: settings,
+                    builder: (context) => settings.name == Navigator.defaultRouteName ? page : screenFor(settings),
+                ),
+            ),
+        );
+    }
 
     @override
     Widget build(BuildContext context) {
@@ -106,26 +122,52 @@ class _MainScreenState extends State<MainScreen> {
         final width = MediaQuery.sizeOf(context).width;
         // Labels beside rail icons only when there's room to spare.
         final extendedRail = width >= 1440;
-        // The places panel grows with the window, within sensible limits.
-        final panelWidth = (width * 0.28).clamp(300.0, 380.0).toDouble();
+        // The side panel grows with the window. It holds whole screens, so it
+        // never gets narrower than a small phone.
+        final panelWidth = (width * 0.3).clamp(340.0, 420.0).toDouble();
         final colors = Theme.of(context).colorScheme;
         final mainCubit = context.read<MainCubit>();
         final l10n = context.l10n;
 
-        // Desktop always shows saved places in the side panel, so it has no Locations tab.
-        final destinations = isDesktop ? const [_forecast, _trips, _settings] : const [_forecast, _locations, _trips, _settings];
+        // Desktop always shows the forecast, so it has no Forecast tab.
+        final destinations = isDesktop ? const [_locations, _trips, _settings] : const [_forecast, _locations, _trips, _settings];
 
         return BlocBuilder<MainCubit, MainState>(
             builder: (context, state) {
                 var selected = destinations.indexWhere((destination) => destination.tab == state.tab);
-                if (selected == -1) selected = 0; // e.g. "Locations" after resizing to desktop
+                if (selected == -1) selected = 0; // "Forecast" on desktop: the locations go beside it
+
+                final forecast = ForecastPage(
+                    key: _forecastKey,
+                    onAddCity: !isDesktop ? null : () {
+                        setState(() => _showSearch = true);
+                        mainCubit.tab = AppTab.locations;
+                    },
+                );
+
+                Widget page(AppTab tab) => switch (tab) {
+                    AppTab.forecast => forecast,
+                    AppTab.locations when isDesktop => CitiesTab(
+                        showSearch: _showSearch,
+                        onOpenSearch: () => setState(() => _showSearch = true),
+                        onClose: () => setState(() => _showSearch = false),
+                    ),
+                    AppTab.locations => const Locations(),
+                    AppTab.trips => _withNavigator(tab, const TripsPage(), visible: destinations[selected].tab == tab),
+                    AppTab.settings => _withNavigator(tab, const Settings(), visible: destinations[selected].tab == tab),
+                };
 
                 final pages = IndexedStack(
                     index: selected,
-                    children: [for (final destination in destinations) _page(destination.tab)],
+                    children: [for (final destination in destinations) page(destination.tab)],
                 );
 
-                void select(int index) => mainCubit.tab = destinations[index].tab;
+                void select(int index) {
+                    final tab = destinations[index].tab;
+                    // Choosing the open tab again goes back to its first screen.
+                    if (index == selected) _navigators[tab]?.currentState?.popUntil((route) => route.isFirst);
+                    mainCubit.tab = tab;
+                }
 
                 return Scaffold(
                     body: SafeArea(
@@ -146,18 +188,11 @@ class _MainScreenState extends State<MainScreen> {
                             if (isDesktop) ...[
                                 SizedBox(
                                     width: panelWidth,
-                                    child: ColoredBox(
-                                        color: colors.surfaceContainerLowest,
-                                        child: CitiesTab(
-                                            showSearch: _showSearch,
-                                            onOpenSearch: () => setState(() => _showSearch = true),
-                                            onClose: () => setState(() => _showSearch = false),
-                                        ),
-                                    ),
+                                    child: Material(color: colors.surfaceContainerLowest, child: pages),
                                 ),
                                 const VerticalDivider(width: 1),
                             ],
-                            Expanded(child: pages),
+                            Expanded(child: isDesktop ? forecast : pages),
                         ]),
                     ),
                     bottomNavigationBar: isMobile

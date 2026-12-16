@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Top-level destinations. Which ones are visible depends on the layout
-/// (desktop shows the locations list permanently beside the forecast).
+/// (desktop always shows the forecast, with the other tabs in a side panel).
 enum AppTab { forecast, locations, trips, settings }
 
 class MainState extends Equatable {

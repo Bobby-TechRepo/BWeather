@@ -10,7 +10,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Swipeable forecast pages: the user's location first, then saved cities.
 class ForecastPage extends StatefulWidget {
-    const ForecastPage({ super.key });
+    /// Opens the city search. Null: as a full screen.
+    final VoidCallback? onAddCity;
+
+    const ForecastPage({ super.key, this.onAddCity });
 
     @override
     State<ForecastPage> createState() => _ForecastPageState();
@@ -61,7 +64,7 @@ class _ForecastPageState extends State<ForecastPage> {
                         const LocationBanner(),
                         Expanded(
                             child: keys.isEmpty
-                                ? const _NoPlaces()
+                                ? _NoPlaces(onAddCity: widget.onAddCity ?? () => Navigator.of(context).pushNamed(CitiesScreen.routeName))
                                 : PageView.builder(
                                     controller: _controller,
                                     itemCount: keys.length,
@@ -77,7 +80,9 @@ class _ForecastPageState extends State<ForecastPage> {
 }
 
 class _NoPlaces extends StatelessWidget {
-    const _NoPlaces();
+    final VoidCallback onAddCity;
+
+    const _NoPlaces({ required this.onAddCity });
 
     @override
     Widget build(BuildContext context) {
@@ -98,7 +103,7 @@ class _NoPlaces extends StatelessWidget {
                         icon: const Icon(Icons.my_location),
                         label: Text(l10n.useMyLocation),
                     ),
-                    TextButton(onPressed: () => Navigator.of(context).pushNamed(CitiesScreen.routeName), child: Text(l10n.addCity)),
+                    TextButton(onPressed: onAddCity, child: Text(l10n.addCity)),
                 ]),
             ),
         );

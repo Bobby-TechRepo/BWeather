@@ -1,3 +1,4 @@
+import 'package:bweather/utils/routes.dart';
 import 'package:bweather/components/weather_background.dart';
 import 'package:bweather/l10n/l10n.dart';
 import 'package:bweather/screens/trips/trip_detail.dart';
@@ -46,7 +47,7 @@ class TripCard extends StatelessWidget {
                     child: Ink(
                         decoration: tinted ? BoxDecoration(gradient: SkyPalette.of(SkyScene.from(weatherCode: code, isDay: true))) : null,
                         child: InkWell(
-                            onTap: () => Navigator.of(context).pushNamed(TripDetailScreen.routeName, arguments: trip.id),
+                            onTap: () => tabNavigator(context).pushNamed(TripDetailScreen.routeName, arguments: trip.id),
                             child: Padding(
                                 padding: const EdgeInsets.all(18),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

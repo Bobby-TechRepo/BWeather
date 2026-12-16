@@ -1,130 +1,211 @@
-# BWeather
+<p align="center">
+  <img src="docs/icon.png" width="104" alt="BWeather icon" />
+</p>
 
-Forecasts for your location and the places you care about, built with Flutter
-and powered by [Open-Meteo](https://open-meteo.com). Android app (desktop
-builds are kept for development); free, with no ads or payments.
+<h1 align="center">BWeather</h1>
 
-## Project layout
+<p align="center">
+  Forecasts for your location and the places you care about.<br />
+  Built with Flutter and powered by <a href="https://open-meteo.com">Open-Meteo</a>. Free, with no ads and no account.
+</p>
+
+<p align="center">
+  <a href="https://bobby-techrepo.github.io/BWeather/"><b>Open the web app</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Bobby-TechRepo/BWeather/releases/latest"><b>Download</b></a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Bobby-TechRepo/BWeather/actions/workflows/ci.yml"><img src="https://github.com/Bobby-TechRepo/BWeather/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/desktop.png" alt="Wide window: saved places on the left, the forecast on the right" />
+</p>
+
+## Contents
+
+[Features](#features) · [Screenshots](#screenshots) · [Platforms](#platforms) · [Getting started](#getting-started) ·
+[Architecture](#architecture) · [Technology](#technology) · [Testing](#testing) · [Releases](#releases) ·
+[Privacy](#privacy) · [Data sources](#data-sources)
+
+## Features
+
+**Forecasts**
+- Current conditions, the next 24 hours and the next 7 days, as cards or a chart.
+- Wind, gusts, rain, pressure, cloud cover, dew point and humidity.
+- Sunrise, sunset and the moon phase.
+- Air quality, dust, UV index and pollen (pollen in Europe only).
+- "3° warmer than usual": today compared with 20 years of weather at that place.
+- Rain radar for the past 2 hours, and optional minute-by-minute rain.
+- Practical tips for the day: what to wear, umbrella, sun protection, laundry.
+
+**Places and trips**
+- Your own location plus any number of cities. Reorder them by dragging, swipe to remove, undo.
+- Trips with several stops: the forecast for each day, typical weather for days too far ahead to
+  forecast, and a packing list.
+
+**Comfort**
+- Opens instantly with the last forecasts, also offline.
+- Switch units (°C/°F, km/h, mph, m/s, knots, mm, inches) without downloading anything again.
+- Light, dark or automatic theme that follows sunrise and sunset, with an animated sky that respects
+  the system's reduced motion setting.
+- Eight languages: English, French, Spanish, Simplified Chinese, Japanese, Hausa, Yorùbá and Igbo.
+  The last three are drafts; corrections from native speakers are welcome.
+- Layouts for phones, tablets and wide windows.
+
+**Only on Android**
+- Morning briefing, rain and severe weather alerts, and trip reminders.
+- A home-screen widget.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/phone_forecast.png" width="200" alt="Forecast on a phone" />
+  &nbsp;
+  <img src="docs/screenshots/phone_dark.png" width="200" alt="Forecast at night, dark theme" />
+  &nbsp;
+  <img src="docs/screenshots/phone_locations.png" width="200" alt="Saved places" />
+  &nbsp;
+  <img src="docs/screenshots/phone_trip.png" width="200" alt="A trip with the forecast for each day" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/desktop_trip.png" alt="Wide window: a trip and its packing list beside the forecast chart" />
+</p>
+
+<p align="center"><sub>The weather in these pictures is sample data.</sub></p>
+
+## Platforms
+
+| Platform | How to get it | Notes |
+|---|---|---|
+| Android 8.0+ | `bweather.apk` | The main version, with alerts and the widget |
+| Web | [Web app](https://bobby-techrepo.github.io/BWeather/) | Can be installed from the browser |
+| Windows | `bweather-windows-setup.exe`, or the portable `bweather-windows.zip` | Unpack the ZIP and run `bweather.exe` |
+| Linux x64 | `bweather-linux.tar.gz` | Unpack it and run `bweather` |
+
+All files are on the [releases page](https://github.com/Bobby-TechRepo/BWeather/releases/latest).
+
+## Getting started
+
+### Requirements
+
+- [Flutter](https://docs.flutter.dev/get-started/install) **3.47 or newer** (3.50 stable recommended),
+  with Dart 3.13.4 or newer.
+- For the platform you build:
+  - **Android:** the Android SDK and JDK 17.
+  - **Windows:** Visual Studio with *Desktop development with C++*, and Developer Mode switched on.
+  - **Linux:** `clang cmake ninja-build pkg-config libgtk-3-dev libcurl4-openssl-dev`.
+  - **Web:** Chrome or Edge.
+
+You don't need any API keys.
+
+### Run it
+
+```bash
+git clone https://github.com/Bobby-TechRepo/BWeather.git
+cd BWeather
+flutter pub get            # once, at the root: it also covers packages/ and plugins/
+
+flutter run                # on a connected phone or emulator
+flutter run -d chrome      # or: -d windows, -d linux
+```
+
+### Build it
+
+```bash
+flutter build apk --release        # or: appbundle, web, windows, linux
+```
+
+Android release builds use your own key if there is an `android/key.properties`, and the debug key
+otherwise. The top of `android/app/build.gradle.kts` explains how to set it up.
+
+## Architecture
+
+The app has three layers. Each one only knows the layer below it.
+
+```mermaid
+flowchart TD
+    UI["<b>User interface</b><br/>screens · pages · components"]
+    C["<b>Cubits</b><br/>Weather · Trips · Cities · Settings · Main"]
+    R["<b>bweather_repository</b><br/>app models, unit conversion"]
+    A["<b>bweather_open_meteo_api</b><br/>HTTP client"]
+    W["Open-Meteo · Nominatim · RainViewer · ipapi"]
+    S[("Device storage<br/>hydrated_bloc")]
+    P["<b>Services</b><br/>location · alerts · notifications · widget"]
+
+    UI -->|calls| C
+    C -->|new state| UI
+    C --> R --> A --> W
+    C <--> S
+    C --> P
+```
+
+- **User interface:** widgets read state with `flutter_bloc` and call methods on the cubits. They
+  never fetch forecasts themselves. Only the radar screen loads its own map.
+- **Cubits:** hold the state and the rules, such as when a forecast is old enough to refresh. They
+  emit reasons, not texts, and the interface translates them.
+- **Repository package:** turns API answers into the app's own models (`City`, `Forecast`, ...) and
+  converts units.
+- **API package:** builds the requests and reads the answers. It knows nothing about the app.
+- **Services:** wrap platform features behind small classes, so tests can replace them.
+
+### Decisions worth knowing
+
+- **Places have a stable key.** They are never found by their position in the list, so adding or
+  removing cities while requests are running can't mix them up.
+- **Saved first, then fresh.** The last forecasts are shown at once. Anything older than 15 minutes is
+  refreshed at launch, when the app comes back, and when the connection returns.
+- **Forecasts are stored once, in metric** units, and converted on the device.
+- **Wide windows keep the forecast in view.** From 1024 px, the other tabs share a side panel, and
+  Trips and Settings each have their own navigator there.
+
+[Development notes](docs/DEVELOPMENT.md) has the details: translations, units, alerts, the widget,
+screen sizes, fonts and crash reports.
+
+### Project layout
 
 ```
 lib/
-  app.dart                 App root: repository + cubits + routing
-  main.dart                Bootstrap (persistent storage, debug bloc observer)
-  services/                Platform wrappers (GPS) behind testable interfaces
-  states/                  Cubits: weather (places + forecasts), cities search, settings, navigation
-  screens/ pages/          Full screens and main-screen tabs
-  components/              Reusable widgets
+  main.dart              Start-up: storage and crash reporting
+  app.dart               Root widget: repository, cubits, theme and routes
+  screens/  pages/       Full screens, and the tabs of the main screen
+  components/            Reusable widgets
+  states/                Cubits and their states
+  services/              Location, alerts, notifications, home-screen widget, crash reports
+  utils/                 Theme, routes, formatting, weather codes, sun and moon
+  l10n/                  Translations (.arb) and the generated code
 packages/
-  bweather_open_meteo_api/ HTTP client: Open-Meteo (forecast, archive, air quality, geocoding), Nominatim, ipapi, RainViewer
-  bweather_repository/     Maps API responses into app models (City, Forecast, ...)
+  bweather_open_meteo_api/   HTTP client for all weather services
+  bweather_repository/       App models and unit conversion
 plugins/
-  liquid_pull_refresh/     Pull-to-refresh widget
+  liquid_pull_refresh/   Pull-to-refresh widget
+files/                   Weather icons and animations
+test/                    Unit and layout tests
+docs/                    Development notes, release checklist, privacy policy
 ```
 
-Places (your location and saved cities) are identified by a stable key, never
-by list position. Forecasts are cached with `hydrated_bloc`, so the app opens
-instantly with the last data and refreshes anything older than 15 minutes on
-launch, resume and reconnect.
+## Technology
 
-## Translations
+| Area | Used |
+|---|---|
+| App | [Flutter](https://flutter.dev) and Dart, with Material 3 from [`material_ui`](https://pub.dev/packages/material_ui) |
+| State | [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) (cubits), [`equatable`](https://pub.dev/packages/equatable) |
+| Storage | [`hydrated_bloc`](https://pub.dev/packages/hydrated_bloc) |
+| Location and network | [`geolocator`](https://pub.dev/packages/geolocator), [`connectivity_plus`](https://pub.dev/packages/connectivity_plus) |
+| Radar map | [`flutter_map`](https://pub.dev/packages/flutter_map) |
+| Alerts and widget (Android) | [`workmanager`](https://pub.dev/packages/workmanager), [`flutter_local_notifications`](https://pub.dev/packages/flutter_local_notifications), [`home_widget`](https://pub.dev/packages/home_widget) |
+| Layout | [`responsive_framework`](https://pub.dev/packages/responsive_framework) |
+| Look | [`google_fonts`](https://pub.dev/packages/google_fonts) (Inter, Outfit), [`flutter_svg`](https://pub.dev/packages/flutter_svg), [`lottie`](https://pub.dev/packages/lottie), [`shimmer`](https://pub.dev/packages/shimmer) |
+| Languages | `flutter_localizations` and `intl` |
+| Crash reports (optional) | [`sentry_flutter`](https://pub.dev/packages/sentry_flutter) |
+| Tests | `flutter_test`, [`bloc_test`](https://pub.dev/packages/bloc_test), [`mocktail`](https://pub.dev/packages/mocktail) |
+| Build and release | GitHub Actions, GitHub Pages, [Inno Setup](https://jrsoftware.org/isinfo.php) |
 
-UI strings live in `lib/l10n/app_<language>.arb` (English is the template).
-`flutter pub get` / `flutter run` regenerate `lib/l10n/app_localizations*.dart`;
-you can also run `flutter gen-l10n`. In code, use `context.l10n.someKey`
-(`import 'package:bweather/l10n/l10n.dart'`). Cubits never hold display text:
-they emit enums (e.g. `LocationIssue`, `ForecastIssue`) that the UI localizes
-in `lib/l10n/messages.dart`.
-
-Languages: English, French, Spanish, Chinese (Simplified), Japanese, Hausa,
-Yorùbá and Igbo. The Hausa, Yorùbá and Igbo files are drafts that need a
-review by native speakers before release.
-
-Flutter has no built-in Material/Cupertino strings for Hausa, Yorùbá or Igbo,
-and intl has no date names for them. `lib/l10n/fallback_localizations.dart`
-uses English for those framework strings only, and `dateLocale()` in
-`lib/utils/utils.dart` formats their dates in English.
-
-To add a language:
-1. Copy `app_en.arb` to `app_<code>.arb` and translate it.
-2. Add the code to `SettingsState.supportedLanguages` and to the language
-   picker in `lib/pages/settings.dart`.
-3. Add `android/app/src/main/res/values-<code>/widget.xml`.
-4. If intl has no date symbols for it, add it to `languagesWithoutDateSymbols`.
-
-## Units
-
-The app always requests forecasts in metric (°C, km/h, mm). It converts them
-on the device to the units chosen in Settings, using `UnitConverter` and
-`convertedTo(Units)` in `packages/bweather_repository/lib/conversion.dart`.
-Changing units therefore takes effect instantly, works offline and sends no
-new requests. The background task is the exception: it still asks Open-Meteo
-for the user's units directly.
-
-## Notifications
-
-Opt-in alerts (morning briefing, rain, severe weather) run in the background
-about once an hour via `workmanager`. The app writes what the background task
-needs to `alert_target.json` in the app-support directory (`AlertScheduler`);
-the task (`lib/services/background.dart`) fetches a forecast and asks
-`AlertEvaluator` (pure, unit tested) which notifications to post.
-
-## Home-screen widget
-
-`android/app/src/main/kotlin/com/bsoft/bweather/WeatherWidgetProvider.kt`
-draws strings that the app (and the hourly background refresh) save with
-`home_widget` (`lib/services/home_widget_service.dart`).
-
-## Screen sizes
-
-The layout follows Material window classes:
-
-| Width | Layout |
-| --- | --- |
-| under 600 px (phones, narrow windows) | bottom navigation bar |
-| 600 to 1023 px (tablets, half-screen windows) | navigation rail |
-| 1024 px and up (large tablets in landscape, desktop) | rail plus a places panel |
-
-Inside each forecast page, the details column moves beside the main reading
-once the page itself is at least 760 px wide. On Windows the window opens at
-1280 × 800 and can't be made smaller than 420 × 640
-(`windows/runner/win32_window.cpp`). It can still be resized and maximised.
-
-## Release builds
-
-Android: put your upload keystore details in `android/key.properties`
-(git-ignored); see the comment at the top of `android/app/build.gradle.kts`.
-
-The app needs Android 8.0 (API 26) or newer (`minSdk = 26` in
-`android/app/build.gradle.kts`).
-
-### Crash reporting (optional)
-
-Crash reports go to [Sentry](https://sentry.io), but only if the build is
-given a DSN:
-
-```bash
-flutter build appbundle --dart-define=SENTRY_DSN=https://<key>@<org>.ingest.sentry.io/<project>
-```
-
-Without it, Sentry isn't started and the setting is hidden. Users can turn
-reports off in Settings → Privacy. Events carry no user, IP address or
-request data (`lib/services/crash_reporting.dart`). In the Sentry project, also
-turn on **Prevent storing of IP addresses** (Settings → Security & Privacy).
-
-## Flutter version
-
-The app needs Flutter 3.47 or newer (3.50 stable recommended). Material and Cupertino widgets come from the `material_ui` and `cupertino_ui` packages, not from the SDK. Import `package:material_ui/material_ui.dart`, never `package:flutter/material.dart`; mixing the two in one file causes ambiguous-name errors. To style text with google_fonts, use its `TextStyle` functions (`GoogleFonts.inter(...)`), not its `...TextTheme()` helpers: those still return the SDK's `TextTheme` type.
-
-## Running
-
-The app and its local packages (`packages/*`, `plugins/liquid_pull_refresh`) form a Dart pub workspace: run `flutter pub get` once, at the root.
-
-```bash
-flutter pub get
-flutter run
-```
-
-## Checks
+## Testing
 
 ```bash
 flutter analyze
@@ -133,7 +214,31 @@ flutter test
 (cd packages/bweather_repository && flutter test)
 ```
 
-CI runs the same steps on every push and pull request (`.github/workflows/ci.yml`).
+GitHub Actions runs the same checks for every push to `main` and every pull request
+(`.github/workflows/ci.yml`).
+
+## Releases
+
+1. Raise `version:` in `pubspec.yaml` and add an entry to `CHANGELOG.md`.
+2. Push a tag:
+   ```bash
+   git tag v1.1.0
+   git push origin v1.1.0
+   ```
+
+`.github/workflows/release.yml` then builds Android, Windows, Linux and web, and publishes them as a
+GitHub release. Every push to `main` also updates the web app.
+
+- [GITHUB_DEPLOY_SETUP.md](GITHUB_DEPLOY_SETUP.md): the signing secrets and GitHub Pages.
+- [docs/RELEASE.md](docs/RELEASE.md): the checklist for Google Play.
+
+## Privacy
+
+There is no account, and BWeather has no server of its own. Places and settings are stored on the
+device. To get a forecast, the app sends the place's coordinates to the services below. Crash reports
+are only sent by builds made with a Sentry key, and can be turned off in Settings.
+
+The full text is in [docs/privacy-policy.md](docs/privacy-policy.md).
 
 ## Data sources
 
@@ -164,5 +269,3 @@ CI runs the same steps on every push and pull request (`.github/workflows/ci.yml
   - no bulk or offline downloads.
 
   For heavy use, switch to a commercial tile provider.
-
-See `CHANGELOG.md` for what changed in each phase, and `docs/RELEASE.md` for how to publish a release.

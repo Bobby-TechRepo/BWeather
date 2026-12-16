@@ -6,6 +6,7 @@ import 'package:bweather/services/alerts.dart';
 import 'package:bweather/services/crash_reporting.dart';
 import 'package:bweather/services/notification_service.dart';
 import 'package:bweather/states/settings_cubit.dart';
+import 'package:bweather/utils/routes.dart';
 import 'package:bweather_repository/bweather_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -152,19 +153,19 @@ class Settings extends StatelessWidget {
                                                 AppVersionText(style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                                                 Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                             ]),
-                                            onTap: () => Navigator.of(context).pushNamed(Info.routeName),
+                                            onTap: () => tabNavigator(context).pushNamed(Info.routeName),
                                         ),
                                         SettingsTile(
                                             icon: Icons.privacy_tip_outlined,
                                             color: SettingsColors.green,
                                             title: l10n.privacyPolicy,
-                                            onTap: () => Navigator.of(context).pushNamed(LegalScreen.privacyRoute),
+                                            onTap: () => tabNavigator(context).pushNamed(LegalScreen.privacyRoute),
                                         ),
                                         SettingsTile(
                                             icon: Icons.gavel_outlined,
                                             color: SettingsColors.grey,
                                             title: l10n.termsOfUse,
-                                            onTap: () => Navigator.of(context).pushNamed(LegalScreen.termsRoute),
+                                            onTap: () => tabNavigator(context).pushNamed(LegalScreen.termsRoute),
                                         ),
                                     ]),
                                     const SizedBox(height: 16),
