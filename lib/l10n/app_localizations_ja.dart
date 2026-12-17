@@ -245,6 +245,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeAuto => '自動';
 
   @override
+  String get themeAutoHint => '日の出から日の入りまではライト、夜はダーク';
+
+  @override
   String get themeLight => 'ライト';
 
   @override
@@ -566,6 +569,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chartLegendTemperature => '気温';
+
+  @override
+  String get chartLegendFeelsLike => '体感';
 
   @override
   String get chartLegendRain => '降水確率';

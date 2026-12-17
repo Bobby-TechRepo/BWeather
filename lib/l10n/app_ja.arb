@@ -170,6 +170,7 @@
   "harmattanDustHint": "粉じんが多いです。屋外ではマスクの着用をおすすめします。",
   "chart": "グラフ",
   "chartLegendTemperature": "気温",
+  "chartLegendFeelsLike": "体感",
   "chartLegendRain": "降水確率",
   "settingsNotifications": "通知",
   "notifyMorningBrief": "朝のお知らせ",

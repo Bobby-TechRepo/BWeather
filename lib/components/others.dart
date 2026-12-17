@@ -1,4 +1,5 @@
 import 'package:bweather/components/daily.dart';
+import 'package:bweather/components/forecast_timeline.dart';
 import 'package:bweather/components/hourly.dart';
 import 'package:bweather/components/hourly_chart.dart';
 import 'package:bweather/components/option_button.dart';
@@ -8,10 +9,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:responsive_framework/responsive_framework.dart';
 
 /// Horizontal strip with the 7-day forecast, the next 24 hours, or a chart of them.
+/// Wide windows show all three in one card instead (see [ForecastTimeline]).
 class Others extends StatefulWidget {
     final Forecast forecast;
+    final double latitude;
 
-    const Others({ super.key, required this.forecast });
+    const Others({ super.key, required this.forecast, required this.latitude });
 
     @override
     State<Others> createState() => _OthersState();
@@ -25,6 +28,7 @@ class _OthersState extends State<Others> {
         final colors = Theme.of(context).colorScheme;
         final breakpoints = ResponsiveBreakpoints.of(context);
         final forecast = widget.forecast;
+        if (breakpoints.isDesktop) return ForecastTimeline(forecast: forecast, latitude: widget.latitude);
 
         final List<Widget> items;
         if (_range != ForecastRange.daily) {
@@ -53,7 +57,6 @@ class _OthersState extends State<Others> {
                     SizedBox(
                         height: 190,
                         child: ListView(
-                            padding: breakpoints.isDesktop ? const EdgeInsets.symmetric(horizontal: 20) : null,
                             scrollDirection: Axis.horizontal,
                             children: [
                                 for (final item in items)

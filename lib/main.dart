@@ -5,6 +5,7 @@ import 'package:bweather/app.dart';
 import 'package:bweather/services/alert_scheduler.dart';
 import 'package:bweather/services/crash_reporting.dart';
 import 'package:bweather/states/settings_cubit.dart';
+import 'package:bweather/utils/window_scaling.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
@@ -63,14 +64,14 @@ Future<void> _migrateFromTemporaryDirectory(Directory target) async {
 }
 
 Future<void> main() async {
-    WidgetsFlutterBinding.ensureInitialized();
+    WindowScalingBinding.ensureInitialized();
     HydratedBloc.storage = await HydratedStorage.build(storageDirectory: await _storageDirectory());
     if (kDebugMode) {
         Bloc.observer = const DebugBlocObserver();
     }
     await AlertScheduler.initializeBackground();
     CrashReporting.enabled = _savedCrashReportChoice();
-    await CrashReporting.run(() => runApp(const App()));
+    await CrashReporting.run(() => runApp(const WindowScaledMediaQuery(child: App())));
 }
 
 /// The "Send crash reports" setting, read before the cubits exist so a user who

@@ -255,6 +255,10 @@ class AppLocalizationsHa extends AppLocalizations {
   String get themeAuto => 'Atomatik';
 
   @override
+  String get themeAutoHint =>
+      'Haske daga fitowar rana zuwa faɗuwarta, duhu da dare';
+
+  @override
   String get themeLight => 'Haske';
 
   @override
@@ -579,6 +583,9 @@ class AppLocalizationsHa extends AppLocalizations {
 
   @override
   String get chartLegendTemperature => 'Zafin jiki';
+
+  @override
+  String get chartLegendFeelsLike => 'Yadda ake ji';
 
   @override
   String get chartLegendRain => 'Yiwuwar ruwan sama';

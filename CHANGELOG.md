@@ -12,7 +12,15 @@
   - Screens opened from the panel (a trip, the trip editor, About, the privacy policy) open inside it, and are still open after closing it. The rain radar still covers the whole window.
   - The sky fades when you move to a place with different weather.
   - Resizing the window keeps the current place and any open screen, including a half-typed trip.
+  - The places column starts with the search field. Its title and add icons are gone, as the search already adds cities.
   - The places column is now 340 to 420 px wide (it was 300 to 380).
+- **The week and its hours are one card on wide windows.** It replaces the Daily, Hourly and Chart switch there (phones and tablets keep it).
+  - Each day is a tab joined to one chart with the hour-by-hour weather, temperature, "feels like", rain chance, sunrise and sunset. Choosing a day moves the chart to it; moving through the chart selects the day.
+  - Hovering over an hour shows its numbers. The moon phase under the chart is for the selected day.
+  - Hourly forecasts are now fetched for 7 days instead of 2, so every day has its hours.
+  - The main reading is a little more compact when the window is less than 1000 px high, so the card fits on the screen.
+- **Windows larger than about 1920 × 1000 enlarge the whole app**, so a 4K monitor is filled and text stays readable, whatever its Windows scaling.
+- The Windows installer has its own icon: the app icon coming out of an open box.
 - **Two-column forecasts are swapped.** The details cards are on the left; the main reading is on the right, with the daily, hourly and chart views directly under it.
 - Settings: controls with three or more choices use the full width on narrow screens, and long labels shrink a little, so "km/h" and "Automatique" no longer break in two.
 - New README with screenshots. The detailed notes moved to `docs/DEVELOPMENT.md`.
@@ -22,7 +30,8 @@
 - The labels under the bottom navigation icons were nearly invisible in the dark theme.
 
 ### Tests
-- `test/layout_test.dart`: the floating panel and shared sky at three window sizes, the ways to close the panel, the column order, resizing, and phones.
+- `test/window_scaling_test.dart`: which windows are enlarged, and that the mouse still points to the right place.
+- `test/layout_test.dart`: the floating panel and shared sky at three window sizes, the ways to close the panel, the combined forecast card, the column order, resizing, and phones.
 
 ## Instant unit switching (November 2026)
 

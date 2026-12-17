@@ -253,6 +253,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeAuto => 'Auto';
 
   @override
+  String get themeAutoHint => 'Light from sunrise to sunset, dark at night';
+
+  @override
   String get themeLight => 'Light';
 
   @override
@@ -575,6 +578,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chartLegendTemperature => 'Temperature';
+
+  @override
+  String get chartLegendFeelsLike => 'Feels like';
 
   @override
   String get chartLegendRain => 'Rain chance';

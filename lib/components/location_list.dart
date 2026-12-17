@@ -143,8 +143,9 @@ class _DeleteBackground extends StatelessWidget {
 /// A tappable field that looks like search and opens the city search.
 class AddCityField extends StatelessWidget {
     final VoidCallback onTap;
+    final bool showAddIcon;
 
-    const AddCityField({ super.key, required this.onTap });
+    const AddCityField({ super.key, required this.onTap, this.showAddIcon = true });
 
     @override
     Widget build(BuildContext context) {
@@ -162,7 +163,7 @@ class AddCityField extends StatelessWidget {
                         Icon(Icons.search, color: colors.onSurfaceVariant),
                         const SizedBox(width: 12),
                         Expanded(child: Text(context.l10n.searchForCity, style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant))),
-                        Icon(Icons.add_location_alt_outlined, color: colors.primary),
+                        if (showAddIcon) Icon(Icons.add_location_alt_outlined, color: colors.primary),
                     ]),
                 ),
             ),

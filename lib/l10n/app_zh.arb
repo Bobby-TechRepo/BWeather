@@ -170,6 +170,7 @@
   "harmattanDustHint": "沙尘浓度高：外出时建议戴口罩。",
   "chart": "图表",
   "chartLegendTemperature": "温度",
+  "chartLegendFeelsLike": "体感",
   "chartLegendRain": "降雨概率",
   "settingsNotifications": "通知",
   "notifyMorningBrief": "早间简报",

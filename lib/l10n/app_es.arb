@@ -170,6 +170,7 @@
   "harmattanDustHint": "Mucho polvo en el aire: considera usar mascarilla en el exterior.",
   "chart": "Gráfico",
   "chartLegendTemperature": "Temperatura",
+  "chartLegendFeelsLike": "Sensación térmica",
   "chartLegendRain": "Prob. de lluvia",
   "settingsNotifications": "Notificaciones",
   "notifyMorningBrief": "Resumen matinal",

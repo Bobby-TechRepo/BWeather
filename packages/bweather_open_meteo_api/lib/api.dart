@@ -45,8 +45,9 @@ class WeatherClient {
 
     static const requestTimeout = Duration(seconds: 15);
 
-    /// Hours of hourly data to request, starting at the current hour.
-    static const forecastHours = 48;
+    /// Hours of hourly data to request, starting at the current hour: the 7 days
+    /// of the daily forecast.
+    static const forecastHours = 168;
 
     final Client _httpClient;
 

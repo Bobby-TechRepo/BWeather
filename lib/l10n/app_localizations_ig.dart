@@ -253,6 +253,10 @@ class AppLocalizationsIg extends AppLocalizations {
   String get themeAuto => 'Akpaaka';
 
   @override
+  String get themeAutoHint =>
+      'Ìhè site n\'ọwụwa anyanwụ ruo ọdịda ya, ọchịchịrị n\'abalị';
+
+  @override
   String get themeLight => 'Ìhè';
 
   @override
@@ -576,6 +580,9 @@ class AppLocalizationsIg extends AppLocalizations {
 
   @override
   String get chartLegendTemperature => 'Okpomọkụ';
+
+  @override
+  String get chartLegendFeelsLike => 'Otu ọ dị n\'ahụ';
 
   @override
   String get chartLegendRain => 'Ohere mmiri ozuzo';

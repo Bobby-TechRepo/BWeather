@@ -71,6 +71,14 @@ Settings each have their own navigator (`lib/screens/main.dart`,
 The sky belongs to the window there, not to each forecast page, so it also
 shows behind Locations. It follows the selected place.
 
+Also only there, the daily, hourly and chart views are one card
+(`lib/components/forecast_timeline.dart`). The hours are a horizontal list, and
+the chart behind them paints only the part in view.
+
+Above about 1920 × 1000 the layout stops growing and the whole app is enlarged
+instead (`lib/utils/window_scaling.dart`), up to three times. This is done in the
+widgets binding, because dragging and text menus go wrong inside a `Transform`.
+
 Once a forecast page itself is at least 760 px wide, it splits in two columns:
 the details cards on the left, and the main reading with the daily, hourly and
 chart views under it on the right. On Windows the window opens at

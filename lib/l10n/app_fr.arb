@@ -170,6 +170,7 @@
   "harmattanDustHint": "Beaucoup de poussière : pensez à un masque à l'extérieur.",
   "chart": "Graphique",
   "chartLegendTemperature": "Température",
+  "chartLegendFeelsLike": "Ressenti",
   "chartLegendRain": "Risque de pluie",
   "settingsNotifications": "Notifications",
   "notifyMorningBrief": "Résumé du matin",

@@ -244,6 +244,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeAuto => '自动';
 
   @override
+  String get themeAutoHint => '日出到日落为浅色，夜间为深色';
+
+  @override
   String get themeLight => '浅色';
 
   @override
@@ -561,6 +564,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chartLegendTemperature => '温度';
+
+  @override
+  String get chartLegendFeelsLike => '体感';
 
   @override
   String get chartLegendRain => '降雨概率';
