@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:bweather/components/air_quality_card.dart';
 import 'package:bweather/components/details_section.dart';
+import 'package:bweather/components/fill_column.dart';
 import 'package:bweather/l10n/l10n.dart';
 import 'package:bweather/l10n/messages.dart';
 import 'package:bweather/components/error.dart';
@@ -58,7 +61,7 @@ class ForecastView extends StatelessWidget {
                 return LayoutBuilder(
                     // Layout follows the space this page actually gets (the window
                     // minus the rail or the places column), not the whole screen.
-                    builder: (context, constraints) => _ForecastContent(place: place, forecast: forecast, width: constraints.maxWidth, showSky: showSky),
+                    builder: (context, constraints) => _ForecastContent(place: place, forecast: forecast, width: constraints.maxWidth, height: constraints.maxHeight, showSky: showSky),
                 );
             },
         );
@@ -68,21 +71,22 @@ class ForecastView extends StatelessWidget {
 class _ForecastContent extends StatelessWidget {
     final CityState place;
     final Forecast forecast;
-    final double width;
+    final double width, height;
     final bool showSky;
 
     /// Room for two columns: the details cards, then the main reading with the
     /// daily, hourly and chart views under it.
     static const wideWidth = 760.0;
 
-    const _ForecastContent({ required this.place, required this.forecast, required this.width, required this.showSky });
+    const _ForecastContent({ required this.place, required this.forecast, required this.width, required this.height, required this.showSky });
 
     @override
     Widget build(BuildContext context) {
         final colors = Theme.of(context).colorScheme;
         final compact = width < 600, wide = width >= wideWidth;
         // On desktop the hourly chart is under the reading; keep as much of it in view as possible.
-        final low = ResponsiveBreakpoints.of(context).isDesktop && MediaQuery.sizeOf(context).height < 1000;
+        final desktop = ResponsiveBreakpoints.of(context).isDesktop;
+        final low = desktop && MediaQuery.sizeOf(context).height < 1000;
         final animate = context.select<SettingsCubit, bool>((settings) => settings.state.animatedBackground);
         final cubit = context.read<WeatherCubit>();
         final l10n = context.l10n;
@@ -208,24 +212,39 @@ class _ForecastContent extends StatelessWidget {
             springAnimationDurationInMilliseconds: 400,
             child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                child: Column(children: [
-                    _StatusStrip(place: place, showRefresh: !compact || _isDesktopPlatform),
-                    const SizedBox(height: 20),
-                    if (wide)
-                        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            const SizedBox(width: 12),
-                            SizedBox(width: width >= 1100 ? 400 : 340, child: Column(children: [
-                                if (forecast.minutely.isNotEmpty) ...[MinutelyRainCard(forecast: forecast), const SizedBox(height: 10)],
-                                DetailsSection(forecast: forecast),
-                                const SizedBox(height: 10),
-                                SunMoonCard(forecast: forecast, latitude: place.city.latitude),
-                                if (airQuality != null) ...[const SizedBox(height: 10), AirQualityCard(airQuality: airQuality)],
-                                const SizedBox(height: 10),
-                                TipsCard(forecast: forecast),
+                child: wide
+                    // On desktop the page is at least as tall as the window, and the
+                    // hourly chart takes the height that is left. Not all of it on a
+                    // portrait monitor, where the lines would look stretched.
+                    ? ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: desktop ? math.min(height, 1300) : 0),
+                        child: FillColumn(fill: 2, children: [
+                            Center(child: _StatusStrip(place: place, showRefresh: !compact || _isDesktopPlatform)),
+                            const SizedBox(height: 20),
+                            LayoutBuilder(builder: (context, room) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                const SizedBox(width: 12),
+                                SizedBox(width: width >= 1100 ? 400 : 340, child: Column(children: [
+                                    if (forecast.minutely.isNotEmpty) ...[MinutelyRainCard(forecast: forecast), const SizedBox(height: 10)],
+                                    DetailsSection(forecast: forecast),
+                                    const SizedBox(height: 10),
+                                    SunMoonCard(forecast: forecast, latitude: place.city.latitude),
+                                    if (airQuality != null) ...[const SizedBox(height: 10), AirQualityCard(airQuality: airQuality)],
+                                    const SizedBox(height: 10),
+                                    TipsCard(forecast: forecast),
+                                ])),
+                                Expanded(
+                                    child: ConstrainedBox(
+                                        constraints: BoxConstraints(minHeight: room.minHeight),
+                                        child: FillColumn(fill: 2, children: [reading, const SizedBox(height: 10), Others(forecast: forecast, latitude: place.city.latitude)]),
+                                    ),
+                                ),
                             ])),
-                            Expanded(child: Column(children: [reading, const SizedBox(height: 10), Others(forecast: forecast, latitude: place.city.latitude)])),
-                        ])
-                    else ...[
+                            const SizedBox(height: 12),
+                        ]),
+                    )
+                    : Column(children: [
+                        _StatusStrip(place: place, showRefresh: !compact || _isDesktopPlatform),
+                        const SizedBox(height: 20),
                         reading,
                         if (forecast.minutely.isNotEmpty)
                             Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 10), child: MinutelyRainCard(forecast: forecast)),
@@ -236,9 +255,8 @@ class _ForecastContent extends StatelessWidget {
                         Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 0), child: TipsCard(forecast: forecast)),
                         if (airQuality != null)
                             Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 0), child: AirQualityCard(airQuality: airQuality)),
-                    ],
-                    const SizedBox(height: 12),
-                ]),
+                        const SizedBox(height: 12),
+                    ]),
             ),
         );
 

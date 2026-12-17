@@ -73,7 +73,8 @@ shows behind Locations. It follows the selected place.
 
 Also only there, the daily, hourly and chart views are one card
 (`lib/components/forecast_timeline.dart`). The hours are a horizontal list, and
-the chart behind them paints only the part in view.
+the chart behind them paints only the part in view. The chart takes the height
+that is left in the window (`lib/components/fill_column.dart`).
 
 Above about 1920 × 1000 the layout stops growing and the whole app is enlarged
 instead (`lib/utils/window_scaling.dart`), up to three times. This is done in the

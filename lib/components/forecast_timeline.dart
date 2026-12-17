@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:bweather/components/fill_column.dart';
 import 'package:bweather/components/sun_moon_card.dart';
 import 'package:bweather/l10n/l10n.dart';
 import 'package:bweather/utils/astronomy.dart';
@@ -11,7 +12,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The week and its hours in one card, for wide windows: a tab for each day on
-/// top, joined to a chart of the hours. Choosing a day moves the chart to it;
+/// top, joined to a chart of the hours. The chart takes any height it is given. Choosing a day moves the chart to it;
 /// moving through the chart selects the day.
 class ForecastTimeline extends StatefulWidget {
     final Forecast forecast;
@@ -159,7 +160,7 @@ class _ForecastTimelineState extends State<ForecastTimeline> {
                         ),
                         child: child,
                     ),
-                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    child: FillColumn(fill: 1, children: [
                         SizedBox(
                             height: tabHeight,
                             child: Row(spacing: _tabGap, children: [
@@ -172,10 +173,10 @@ class _ForecastTimelineState extends State<ForecastTimeline> {
                                     ),
                             ]),
                         ),
-                        if (_hours.isNotEmpty) ...[
+                        if (_hours.isEmpty) const SizedBox.shrink() else ...[
                             Padding(
                                 padding: const EdgeInsets.fromLTRB(_panelPadding, _CardPainter.gap + _panelPadding, _panelPadding, 0),
-                                child: _chart(context, constraints.maxWidth - _panelPadding * 2),
+                                child: LayoutBuilder(builder: (context, constraints) => _chart(context, constraints)),
                             ),
                             Padding(
                                 padding: const EdgeInsets.fromLTRB(_panelPadding + 4, 10, _panelPadding + 4, 14),
@@ -188,18 +189,21 @@ class _ForecastTimelineState extends State<ForecastTimeline> {
         );
     }
 
-    Widget _chart(BuildContext context, double width) {
+    Widget _chart(BuildContext context, BoxConstraints constraints) {
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
-        final view = width - _axisWidth;
+        final view = constraints.maxWidth - _axisWidth;
+        // Fills a taller card.
+        final height = math.max(constraints.minHeight, _ChartPainter.minHeight);
+        final plotMiddle = (_ChartPainter.plotTop + _ChartPainter.plotBottomOf(height)) / 2;
         _setHourWidth(view / math.max(1, (view / _minHourWidth).floor()));
 
-        final scale = _TemperatureScale.of(_hours);
+        final scale = _TemperatureScale.of(_hours, plotBottom: _ChartPainter.plotBottomOf(height));
         final labels = theme.textTheme.labelSmall!.copyWith(color: colors.onSurfaceVariant);
         final isCurrent = DateUtils.isSameDay(_hours.first.time, widget.forecast.localNow());
 
         return SizedBox(
-            height: _ChartPainter.height,
+            height: height,
             child: Stack(clipBehavior: Clip.none, children: [
                 Positioned.fill(
                     child: ExcludeSemantics(
@@ -254,12 +258,12 @@ class _ForecastTimelineState extends State<ForecastTimeline> {
                 ),
                 Positioned(
                     left: _axisWidth - 18,
-                    top: _ChartPainter.plotTop + 24,
+                    top: plotMiddle - _PageButton.size / 2,
                     child: _PageButton(scroll: _scroll, forward: false, onPressed: () => _page(-1)),
                 ),
                 Positioned(
                     right: -8,
-                    top: _ChartPainter.plotTop + 24,
+                    top: plotMiddle - _PageButton.size / 2,
                     child: _PageButton(scroll: _scroll, forward: true, onPressed: () => _page(1)),
                 ),
             ]),
@@ -430,6 +434,8 @@ class _PageButton extends StatelessWidget {
     final bool forward;
     final VoidCallback onPressed;
 
+    static const size = 36.0;
+
     const _PageButton({ required this.scroll, required this.forward, required this.onPressed });
 
     @override
@@ -449,7 +455,7 @@ class _PageButton extends StatelessWidget {
                 onPressed: onPressed,
                 icon: Icon(forward ? Icons.chevron_right : Icons.chevron_left),
                 style: IconButton.styleFrom(
-                    fixedSize: const Size.square(36), minimumSize: const Size.square(36), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    fixedSize: const Size.square(size), minimumSize: const Size.square(size), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     backgroundColor: colors.surfaceBright, foregroundColor: colors.onSurface, elevation: 3, shadowColor: colors.shadow,
                 ),
             ),
@@ -518,9 +524,12 @@ Color temperatureColor(double celsius) {
 class _TemperatureScale {
     final double low, high, step;
 
-    const _TemperatureScale(this.low, this.high, this.step);
+    /// Where [low] is.
+    final double plotBottom;
 
-    factory _TemperatureScale.of(List<Hourly> hours) {
+    const _TemperatureScale(this.low, this.high, this.step, { required this.plotBottom });
+
+    factory _TemperatureScale.of(List<Hourly> hours, { required double plotBottom }) {
         double min = double.infinity, max = -double.infinity;
         for (final hour in hours) {
             min = math.min(min, math.min(hour.temperature.value, hour.apparentTemperature.value));
@@ -529,18 +538,18 @@ class _TemperatureScale {
         for (final step in const [2.0, 5.0, 10.0, 20.0]) {
             // One step of room below, so the coldest hour still has some colour.
             final low = ((min - step / 2) / step).floor() * step, high = math.max((max / step).ceil() * step, low + step);
-            if ((high - low) / step <= 4 || step == 20) return _TemperatureScale(low, high, step);
+            if ((high - low) / step <= 4 || step == 20) return _TemperatureScale(low, high, step, plotBottom: plotBottom);
         }
         throw StateError("unreachable");
     }
 
-    double y(double value) => _ChartPainter.plotBottom - (value - low) / (high - low) * (_ChartPainter.plotBottom - _ChartPainter.plotTop);
+    double y(double value) => plotBottom - (value - low) / (high - low) * (plotBottom - _ChartPainter.plotTop);
 
     @override
-    bool operator ==(Object other) => other is _TemperatureScale && other.low == low && other.high == high && other.step == step;
+    bool operator ==(Object other) => other is _TemperatureScale && other.low == low && other.high == high && other.step == step && other.plotBottom == plotBottom;
 
     @override
-    int get hashCode => Object.hash(low, high, step);
+    int get hashCode => Object.hash(low, high, step, plotBottom);
 }
 
 /// The card: a panel joined to the selected tab, and the other tabs.
@@ -662,7 +671,13 @@ class _ChartPainter extends CustomPainter {
     final TextStyle style;
     final Color feelsLikeColor, rainColor, gridColor;
 
-    static const plotTop = 84.0, plotBottom = 184.0, rainTop = 190.0, rainHeight = 18.0, height = rainTop + rainHeight;
+    static const plotTop = 84.0, rainHeight = 18.0, minHeight = 208.0;
+
+    /// The rain band is at the bottom of the chart; the rest is for the temperatures.
+    static double plotBottomOf(double height) => height - rainHeight - 6;
+
+    double get plotBottom => scale.plotBottom;
+    double get rainTop => plotBottom + 6;
 
     _ChartPainter({
         required this.hours, required this.days, required this.scale, required this.hourWidth, required this.scroll,
@@ -743,7 +758,7 @@ class _ChartPainter extends CustomPainter {
         final position = x(time.difference(hours.first.time).inMinutes / 60);
         if (time.isBefore(hours.first.time) || position < -90 || position > size.width + 10) return;
         const iconSize = 14.0;
-        const y = plotBottom - 16;
+        final y = plotBottom - 16;
         final iconStyle = TextStyle(inherit: false, fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: iconSize, color: style.color);
         _drawText(canvas, String.fromCharCode(icon.codePoint), iconStyle, (_) => Offset(position - iconSize / 2, y - 1));
         _drawText(canvas, formatClock(time, locale), style, (text) => Offset(position + iconSize / 2 + 4, y + (iconSize - text.height) / 2));

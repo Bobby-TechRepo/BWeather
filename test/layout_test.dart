@@ -326,6 +326,28 @@ void main() {
             expect(tester.takeException(), isNull);
         });
 
+        testWidgets('the chart fills the window down to the bottom, when there is room', (tester) async {
+            Rect card() => tester.getRect(find.byType(ForecastTimeline));
+            await open(tester, const Size(1920, 945));
+            expect(card().bottom, 945 - 12);
+            final fullHd = card().height;
+            await resize(tester, const Size(1920, 1000));
+            expect(card().bottom, 1000 - 12);
+
+            // A portrait monitor: not stretched all the way.
+            await resize(tester, const Size(1440, 2400));
+            expect(card().bottom, 1300 - 12);
+
+            // Too low: the chart keeps its smallest size, and the page scrolls.
+            await resize(tester, const Size(1920, 600));
+            final smallest = card().height;
+            expect(card().bottom, greaterThan(600));
+            expect(smallest, lessThan(fullHd));
+            await resize(tester, const Size(1920, 500));
+            expect(card().height, smallest);
+            expect(tester.takeException(), isNull);
+        });
+
         testWidgets('shows the details of the hour under the mouse', (tester) async {
             await open(tester, const Size(1440, 1000));
             final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);

@@ -16,6 +16,7 @@
   - The places column is now 340 to 420 px wide (it was 300 to 380).
 - **The week and its hours are one card on wide windows.** It replaces the Daily, Hourly and Chart switch there (phones and tablets keep it).
   - Each day is a tab joined to one chart with the hour-by-hour weather, temperature, "feels like", rain chance, sunrise and sunset. Choosing a day moves the chart to it; moving through the chart selects the day.
+  - The chart grows to fill the height of the window when there is room.
   - Hovering over an hour shows its numbers. The moon phase under the chart is for the selected day.
   - Hourly forecasts are now fetched for 7 days instead of 2, so every day has its hours.
   - The main reading is a little more compact when the window is less than 1000 px high, so the card fits on the screen.
