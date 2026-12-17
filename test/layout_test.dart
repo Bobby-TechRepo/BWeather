@@ -1,12 +1,16 @@
 import 'dart:io';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:bweather/components/cities_tab.dart';
 import 'package:bweather/components/details_section.dart';
 import 'package:bweather/components/floating_panel.dart';
+import 'package:bweather/components/forecast_timeline.dart';
 import 'package:bweather/components/forecast_view.dart';
 import 'package:bweather/components/location.dart';
 import 'package:bweather/components/location_banner.dart';
+import 'package:bweather/components/option_button.dart';
 import 'package:bweather/components/others.dart';
+import 'package:bweather/components/search.dart';
 import 'package:bweather/components/weather_background.dart';
 import 'package:bweather/l10n/fallback_localizations.dart';
 import 'package:bweather/l10n/l10n.dart';
@@ -26,6 +30,7 @@ import 'package:bweather/states/trips/trips_cubit.dart';
 import 'package:bweather/states/weather_cubit.dart';
 import 'package:bweather/utils/routes.dart';
 import 'package:bweather/utils/theme.dart';
+import 'package:bweather/utils/utils.dart';
 import 'package:bweather_repository/bweather_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,7 +48,7 @@ class MockForecastRepository extends Mock implements ForecastRepository {}
 Value<double> _c(double value) => Value(value: value, unit: "°C");
 Value<int> _percent(int value) => Value(value: value, unit: "%");
 
-Forecast _forecast(double temperature, { int weatherCode = 2 }) {
+Forecast _forecast(double temperature, { int weatherCode = 2, int hours = 192 }) {
     final now = DateTime.now().toUtc();
     final hour = DateTime(now.year, now.month, now.day, now.hour);
     final today = DateTime(now.year, now.month, now.day);
@@ -57,7 +62,7 @@ Forecast _forecast(double temperature, { int weatherCode = 2 }) {
             precipitation: const Value(value: 0, unit: "mm"), cloudCover: _percent(36),
         ),
         hourly: [
-            for (int i = 0; i < 48; i++)
+            for (int i = 0; i < hours; i++)
                 Hourly(
                     time: today.add(Duration(hours: i)), dewPoint: _c(20), precipitationProbability: _percent(i), weatherCode: 2,
                     temperature: _c(25 + i % 10), relativeHumidity: _percent(60), rain: const Value(value: 0, unit: "mm"), apparentTemperature: _c(28),
@@ -188,6 +193,15 @@ void main() {
             expect(tester.getRect(find.byType(CitiesTab)).right, tester.getRect(find.byType(ForecastPage)).left);
             expect(tester.getRect(find.byType(ForecastPage)).right, size.width);
 
+            // The places column has no title or add icons; its search field adds cities.
+            final column = find.byType(CitiesTab);
+            expect(find.descendant(of: column, matching: find.text("Locations")), findsNothing);
+            expect(find.descendant(of: column, matching: find.byIcon(Icons.add_location_alt_outlined)), findsNothing);
+            await tap(tester, find.text("Search for a city"));
+            expect(find.descendant(of: column, matching: find.byType(Search)), findsOneWidget);
+            await tap(tester, find.descendant(of: column, matching: find.byTooltip("Close")));
+            expect(find.descendant(of: column, matching: find.byType(LocationItem)), findsWidgets);
+
             await tap(tester, button("Trips"));
             expectFloating(tester, find.byType(TripsPage));
             await tap(tester, find.text("Coast"));
@@ -274,6 +288,74 @@ void main() {
         expect(details.right, lessThanOrEqualTo(others.left));
         expect(others.top, greaterThan(humidity.bottom));
         expect(others.top - humidity.bottom, lessThan(60)); // Directly under the headline card.
+    });
+
+    group('the week and its hours in one card', () {
+        Finder timeline(Finder matching) => find.descendant(of: find.byType(ForecastTimeline), matching: matching);
+        final today = DateTime.now().toUtc();
+        // The day tabs show the day of the month.
+        Finder tab(int day) => timeline(find.text("${DateTime(today.year, today.month, today.day + day).day}"));
+        bool selected(WidgetTester tester, int day) =>
+            tester.widget<Semantics>(find.ancestor(of: tab(day), matching: find.byWidgetPredicate((widget) => widget is Semantics && widget.properties.selected != null)).first).properties.selected!;
+
+        testWidgets('choosing a day moves the chart, and moving the chart selects the day', (tester) async {
+            await open(tester, const Size(1440, 1000));
+            expect(find.byType(RangeToggle), findsNothing);
+            expect(selected(tester, 0), isTrue);
+            expect(timeline(find.text("Now")), findsOneWidget);
+            expect(timeline(find.byTooltip("Previous page")).hitTestable(), findsNothing); // Already at the start.
+
+            await tap(tester, tab(3));
+            expect(selected(tester, 3), isTrue);
+            expect(timeline(find.text("Now")), findsNothing);
+            expect(timeline(find.text(formatHour(DateTime(2026, 1, 1, 0), "en"))), findsOneWidget); // Starts at midnight.
+
+            await tap(tester, timeline(find.byTooltip("Previous page")));
+            expect(selected(tester, 2), isTrue);
+
+            await tap(tester, tab(6));
+            expect(selected(tester, 6), isTrue);
+            for (int i = 0; i < 4 && timeline(find.byTooltip("Next page")).evaluate().isNotEmpty; i++) {
+                await tap(tester, timeline(find.byTooltip("Next page")));
+            }
+            expect(timeline(find.text(formatHour(DateTime(2026, 1, 1, 23), "en"))), findsOneWidget); // Ends with the last day.
+            expect(timeline(find.byTooltip("Next page")), findsNothing);
+
+            await tap(tester, tab(0));
+            expect(timeline(find.text("Now")), findsOneWidget);
+            expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('shows the details of the hour under the mouse', (tester) async {
+            await open(tester, const Size(1440, 1000));
+            final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+            await mouse.addPointer(location: Offset.zero);
+            addTearDown(mouse.removePointer);
+            expect(timeline(find.text("Feels like")), findsOneWidget); // The legend.
+            await mouse.moveTo(tester.getCenter(find.byType(ForecastTimeline)));
+            await tester.pump();
+            expect(timeline(find.text("Feels like")), findsNWidgets(2));
+            await mouse.moveTo(const Offset(5, 5));
+            await tester.pump();
+            expect(timeline(find.text("Feels like")), findsOneWidget);
+        });
+
+        testWidgets('days without hours (an old forecast, offline) are shown but cannot be chosen', (tester) async {
+            Widget app(int hours) => MaterialApp(
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                home: Scaffold(body: SingleChildScrollView(child: ForecastTimeline(forecast: _forecast(30, hours: hours), latitude: 6))),
+            );
+            await tester.pumpWidget(app(48));
+            await tap(tester, tab(1));
+            expect(selected(tester, 1), isTrue);
+            await tap(tester, tab(5));
+            expect(selected(tester, 5), isFalse);
+
+            await tester.pumpWidget(app(0)); // Only the tabs are left.
+            expect(tab(6), findsOneWidget);
+            expect(timeline(find.byType(ListView)), findsNothing);
+            expect(tester.takeException(), isNull);
+        });
     });
 
     testWidgets('resizing keeps the place and an open screen', (tester) async {

@@ -297,6 +297,7 @@
   "harmattanDustHint": "High dust levels: consider a mask outdoors.",
   "chart": "Chart",
   "chartLegendTemperature": "Temperature",
+  "chartLegendFeelsLike": "Feels like",
   "chartLegendRain": "Rain chance",
   "settingsNotifications": "Notifications",
   "notifyMorningBrief": "Morning briefing",

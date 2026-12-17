@@ -28,23 +28,13 @@ class CitiesTab extends StatelessWidget {
     @override
     Widget build(BuildContext context) {
         final l10n = context.l10n;
-        final theme = Theme.of(context);
 
         if (!showSearch) {
             return LocationList(
                 compact: true,
                 headerSlivers: [
                     SliverToBoxAdapter(
-                        child: Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 24, 8, 12),
-                            child: Row(children: [
-                                Expanded(child: Text(l10n.navLocations, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600))),
-                                IconButton(tooltip: l10n.addCity, icon: const Icon(Icons.add_location_alt_outlined), onPressed: onOpenSearch),
-                            ]),
-                        ),
-                    ),
-                    SliverToBoxAdapter(
-                        child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 16), child: AddCityField(onTap: onOpenSearch)),
+                        child: Padding(padding: const EdgeInsets.fromLTRB(12, 24, 12, 16), child: AddCityField(showAddIcon: false, onTap: onOpenSearch)),
                     ),
                 ],
             );

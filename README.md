@@ -34,7 +34,8 @@
 ## Features
 
 **Forecasts**
-- Current conditions, the next 24 hours and the next 7 days, as cards or a chart.
+- Current conditions, the next 24 hours and the next 7 days, as cards or a chart. Wide windows show
+  the whole week, hour by hour, in one interactive chart.
 - Wind, gusts, rain, pressure, cloud cover, dew point and humidity.
 - Sunrise, sunset and the moon phase.
 - Air quality, dust, UV index and pollen (pollen in Europe only).

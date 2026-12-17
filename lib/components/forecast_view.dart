@@ -20,6 +20,7 @@ import 'package:bweather/utils/weather_codes.dart';
 import 'package:bweather_repository/bweather_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:responsive_framework/responsive_framework.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:liquid_pull_refresh/liquid_pull_refresh.dart';
@@ -80,6 +81,8 @@ class _ForecastContent extends StatelessWidget {
     Widget build(BuildContext context) {
         final colors = Theme.of(context).colorScheme;
         final compact = width < 600, wide = width >= wideWidth;
+        // On desktop the hourly chart is under the reading; keep as much of it in view as possible.
+        final low = ResponsiveBreakpoints.of(context).isDesktop && MediaQuery.sizeOf(context).height < 1000;
         final animate = context.select<SettingsCubit, bool>((settings) => settings.state.animatedBackground);
         final cubit = context.read<WeatherCubit>();
         final l10n = context.l10n;
@@ -122,12 +125,12 @@ class _ForecastContent extends StatelessWidget {
                             fit: BoxFit.scaleDown,
                             child: Text(
                                 "${roundTemp(current.temperature.value)}°",
-                                style: text.displayLarge?.copyWith(fontSize: compact ? 88 : 104, fontWeight: FontWeight.w200, height: 1.1, color: colors.onSurface),
+                                style: text.displayLarge?.copyWith(fontSize: compact || low ? 88 : 104, fontWeight: FontWeight.w200, height: 1.1, color: colors.onSurface),
                             ),
                         ),
                     ),
                     const SizedBox(width: 8),
-                    SvgPicture.asset(weatherCode.image, height: compact ? 128 : 150),
+                    SvgPicture.asset(weatherCode.image, height: low ? 112 : compact ? 128 : 150),
                 ]),
             ),
             Padding(
@@ -156,7 +159,7 @@ class _ForecastContent extends StatelessWidget {
                 ),
             ]),
             Padding(
-                padding: EdgeInsets.fromLTRB(compact ? 12 : 20, 20, compact ? 12 : 20, 20),
+                padding: EdgeInsets.fromLTRB(compact ? 12 : 20, low ? 12 : 20, compact ? 12 : 20, low ? 4 : 20),
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 520),
                     child: DecoratedBox(
@@ -165,7 +168,7 @@ class _ForecastContent extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                         ),
                         child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                            padding: EdgeInsets.symmetric(vertical: low ? 10 : 14, horizontal: 8),
                             child: IntrinsicHeight(
                                 child: Row(children: [
                                     Expanded(child: _Stat(
@@ -220,14 +223,14 @@ class _ForecastContent extends StatelessWidget {
                                 const SizedBox(height: 10),
                                 TipsCard(forecast: forecast),
                             ])),
-                            Expanded(child: Column(children: [reading, const SizedBox(height: 10), Others(forecast: forecast)])),
+                            Expanded(child: Column(children: [reading, const SizedBox(height: 10), Others(forecast: forecast, latitude: place.city.latitude)])),
                         ])
                     else ...[
                         reading,
                         if (forecast.minutely.isNotEmpty)
                             Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 10), child: MinutelyRainCard(forecast: forecast)),
                         SizedBox(height: compact ? 10 : 30),
-                        Others(forecast: forecast),
+                        Others(forecast: forecast, latitude: place.city.latitude),
                         Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: DetailsSection(forecast: forecast)),
                         Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 0), child: SunMoonCard(forecast: forecast, latitude: place.city.latitude)),
                         Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 0), child: TipsCard(forecast: forecast)),
